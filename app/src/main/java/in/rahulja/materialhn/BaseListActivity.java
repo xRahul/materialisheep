@@ -527,7 +527,8 @@ public abstract class BaseListActivity extends DrawerActivity implements MultiPa
         if (mIsMultiPane) {
             mTabLayout.setVisibility(mFullscreen ? View.GONE : View.VISIBLE);
             mListView.setVisibility(mFullscreen ? View.GONE : View.VISIBLE);
-            mViewPager.setUserInputEnabled(!mFullscreen);
+            // Tabs switch pages; the pager must never take a drag away from the page content.
+            mViewPager.setUserInputEnabled(false);
             AppUtils.toggleFab(mReplyButton, !mFullscreen);
             mBackPressedCallback.setEnabled(mFullscreen);
         }

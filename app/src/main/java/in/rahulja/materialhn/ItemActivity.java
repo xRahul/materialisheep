@@ -430,7 +430,8 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
         mSystemUiHelper.setFullscreen(mFullscreen);
         mAppBar.setExpanded(!mFullscreen, true);
         mKeyDelegate.setAppBarEnabled(!mFullscreen);
-        mViewPager.setUserInputEnabled(!mFullscreen);
+        // Tabs switch pages; the pager must never take a drag away from the page content.
+        mViewPager.setUserInputEnabled(false);
 
         AppUtils.toggleFab(mReplyButton, !mFullscreen);
         mBackPressedCallback.setEnabled(mFullscreen);
@@ -551,6 +552,11 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
                 super.onPageSelected(position);
                 toggleFabs(position == 0, mNavButton, mReplyButton);
                 Fragment fragment = getFragment(position);
+                if (fragment instanceof WebFragment) {
+                    // The page owns its scrolling, so nothing can expand the bar once it is
+                    // collapsed; keep the tabs reachable while the web page is shown.
+                    mAppBar.setExpanded(true, false);
+                }
                 if (fragment instanceof LazyLoadFragment) {
                     ((LazyLoadFragment) fragment).loadNow();
                 }

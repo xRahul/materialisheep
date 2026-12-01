@@ -70,11 +70,33 @@ public class WidgetConfigActivity extends ThemedActivity {
 
     /**
      * Finishes the widget configuration and returns the result.
+     *
+     * <p>The widget update performs blocking network calls, so it runs off the main thread.
+     * The activity must still return {@link #RESULT_OK} when the update fails: a canceled
+     * result makes the launcher delete the widget that was just placed.
      */
     private void configure() {
-        new WidgetHelper(this).configure(mAppWidgetId);
-        setResult(RESULT_OK, new Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, mAppWidgetId));
-        finish();
+        final int appWidgetId = mAppWidgetId;
+        final android.content.Context appContext = getApplicationContext();
+        new Thread(
+                () -> {
+                    try {
+                        new WidgetHelper(appContext).configure(appWidgetId);
+                    } catch (RuntimeException e) {
+                        android.util.Log.w("WidgetConfigActivity", "Widget update failed", e);
+                    }
+                    runOnUiThread(
+                            () -> {
+                                setResult(
+                                        RESULT_OK,
+                                        new Intent()
+                                                .putExtra(
+                                                        AppWidgetManager.EXTRA_APPWIDGET_ID,
+                                                        appWidgetId));
+                                finish();
+                            });
+                })
+                .start();
     }
 
     /**
