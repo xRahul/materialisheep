@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import android.util.Log;
 
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -81,6 +82,7 @@ public class SyncDelegate {
     private static final String SYNC_ACCOUNT_NAME = "Materialistic";
     private static final long TIMEOUT_MILLIS = DateUtils.MINUTE_IN_MILLIS;
     private static final String DOWNLOADS_CHANNEL_ID = "downloads";
+    private static final String TAG = "SyncDelegate";
 
     private final HackerNewsClient.RestService mHnRestService;
     private final ItemManager mItemManager;
@@ -197,13 +199,13 @@ public class SyncDelegate {
             mSyncProgress = new SyncProgress(mJob);
             mDisposables.add(syncRx(mJob.id)
                     .subscribeOn(mIoScheduler)
-                    .subscribe(item -> {}, Throwable::printStackTrace));
+                    .subscribe(item -> {}, t -> Log.e(TAG, "Sync failed", t)));
         } else {
             mDisposables.add(Observable.fromCallable(mSyncQueueDao::getAll)
                     .flatMapIterable(list -> list)
                     .concatMap(this::syncRx)
                     .subscribeOn(mIoScheduler)
-                    .subscribe(item -> {}, Throwable::printStackTrace, this::finish));
+                    .subscribe(item -> {}, t -> Log.e(TAG, "Sync failed", t), this::finish));
         }
     }
 
@@ -280,6 +282,7 @@ public class SyncDelegate {
     private void loadArticle(@NonNull final HackerNewsItem item) {
         try {
             CacheableWebView webView = new CacheableWebView(mContext);
+            mWebView = webView;
             webView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(mContext)));
             webView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
                 @Override

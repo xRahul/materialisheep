@@ -26,6 +26,7 @@ public class MigrationTest {
         RoomDatabase.Builder<MaterialisticDatabase> builder = mock(RoomDatabase.Builder.class);
         when(builder.addMigrations(any())).thenReturn(builder);
         when(builder.enableMultiInstanceInvalidation()).thenReturn(builder);
+        when(builder.fallbackToDestructiveMigration()).thenReturn(builder);
 
         // Call the method that adds migrations
         MaterialisticDatabase.setupBuilder(builder);

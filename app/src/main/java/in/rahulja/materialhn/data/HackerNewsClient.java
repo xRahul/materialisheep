@@ -31,6 +31,7 @@ import retrofit2.http.Headers;
 import retrofit2.http.Path;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Scheduler;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 /**
@@ -205,8 +206,8 @@ public class HackerNewsClient implements ItemManager, UserManager {
     @Override
     public Item[] getStories(String filter, @CacheMode int cacheMode) {
         try {
-            return toItems(getStoriesCall(filter, cacheMode).execute().body());
-        } catch (IOException e) {
+            return getStoriesObservable(filter, cacheMode).blockingFirst();
+        } catch (Exception e) {
             android.util.Log.e("HackerNewsClient", "Error fetching stories synchronously", e);
             return new Item[0];
         }
@@ -214,20 +215,9 @@ public class HackerNewsClient implements ItemManager, UserManager {
 
     @Override
     public Item getItem(String itemId, @CacheMode int cacheMode) {
-        Call<HackerNewsItem> call;
-        switch (cacheMode) {
-            case MODE_DEFAULT:
-            case MODE_CACHE:
-            default:
-                call = mRestService.item(itemId);
-                break;
-            case MODE_NETWORK:
-                call = mRestService.networkItem(itemId);
-                break;
-        }
         try {
-            return call.execute().body();
-        } catch (IOException e) {
+            return getItemRx(itemId, cacheMode).blockingFirst();
+        } catch (Exception e) {
             return null;
         }
     }

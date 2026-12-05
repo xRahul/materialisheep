@@ -119,7 +119,12 @@ public class NetworkModule {
                 .cache(new Cache(context.getApplicationContext().getCacheDir(), CACHE_SIZE))
                 .addNetworkInterceptor(new CacheOverrideNetworkInterceptor())
                 .addInterceptor(new ConnectionAwareInterceptor(context))
-                .addInterceptor(new LoggingInterceptor())
+                .addInterceptor(BuildConfig.DEBUG ? new LoggingInterceptor() : new Interceptor() {
+                    @Override
+                    public Response intercept(Chain chain) throws IOException {
+                        return chain.proceed(chain.request());
+                    }
+                })
                 .followRedirects(false)
                 .build();
     }

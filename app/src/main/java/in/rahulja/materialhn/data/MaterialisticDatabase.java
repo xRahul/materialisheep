@@ -68,6 +68,7 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
     @VisibleForTesting
     protected static Builder<MaterialisticDatabase> setupBuilder(Builder<MaterialisticDatabase> builder) {
         return builder.enableMultiInstanceInvalidation()
+                .fallbackToDestructiveMigration()
                 .addMigrations(new Migration(3, 4) {
             @Override
             public void migrate(@NonNull SupportSQLiteDatabase database) {
