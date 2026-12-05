@@ -221,11 +221,6 @@ public abstract class ItemRecyclerViewAdapter<VH extends ItemRecyclerViewAdapter
         mStoryAuthor = storyAuthor;
     }
 
-    @Nullable
-    public String getStoryAuthor() {
-        return mStoryAuthor;
-    }
-
     protected void appendAuthorBadges(TextView postedTextView, Item item) {
         if (postedTextView == null || item == null || TextUtils.isEmpty(item.getBy())) {
             return;

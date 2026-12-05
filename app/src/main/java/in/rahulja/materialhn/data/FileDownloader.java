@@ -78,6 +78,7 @@ public class FileDownloader {
             return;
         }
 
+        File tempFile = new File(mCacheDir, filename + ".tmp");
         final Request request = new Request.Builder().url(url)
                 .addHeader("Content-Type", mimeType)
                 .build();
@@ -85,18 +86,34 @@ public class FileDownloader {
         mCallFactory.newCall(request).enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
+                tempFile.delete();
                 mMainHandler.post(() -> callback.onFailure(call, e));
             }
 
             @Override
             public void onResponse(Call call, Response response) {
                 try {
-                    BufferedSink sink = Okio.buffer(Okio.sink(outputFile));
+                    if (!response.isSuccessful()) {
+                        tempFile.delete();
+                        mMainHandler.post(() -> callback.onFailure(call, new IOException("HTTP " + response.code())));
+                        return;
+                    }
+                    BufferedSink sink = Okio.buffer(Okio.sink(tempFile));
                     sink.writeAll(response.body().source());
                     sink.close();
-                    mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
+                    if (tempFile.renameTo(outputFile)) {
+                        mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
+                    } else {
+                        tempFile.delete();
+                        mMainHandler.post(() -> callback.onFailure(call, new IOException("Failed to rename temp file")));
+                    }
                 } catch (IOException e) {
-                    this.onFailure(call, e);
+                    tempFile.delete();
+                    mMainHandler.post(() -> callback.onFailure(call, e));
+                } finally {
+                    if (response.body() != null) {
+                        response.body().close();
+                    }
                 }
             }
         });

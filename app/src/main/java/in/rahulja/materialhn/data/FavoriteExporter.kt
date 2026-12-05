@@ -24,6 +24,17 @@ object FavoriteExporter {
         return array.toString(2)
     }
 
+    private fun escapeHtml(url: String): String {
+        return url.replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+    }
+
+    private fun escapeMarkdownUrl(url: String): String {
+        return url.replace(")", "\\)")
+    }
+
     @JvmStatic
     fun toMarkdown(favorites: List<WebItem>): String {
         val sb = StringBuilder()
@@ -32,7 +43,7 @@ object FavoriteExporter {
             sb.append("- [")
                 .append(item.displayedTitle.replace("[", "\\[").replace("]", "\\]"))
                 .append("](")
-                .append(item.url)
+                .append(escapeMarkdownUrl(item.url))
                 .append(") • [HN Discussion](")
                 .append(HackerNewsClient.WEB_ITEM_PATH_PREFIX)
                 .append(item.id)
@@ -56,7 +67,7 @@ object FavoriteExporter {
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;")
             sb.append("    <DT><A HREF=\"")
-                .append(item.url)
+                .append(escapeHtml(item.url))
                 .append("\">")
                 .append(escapedTitle)
                 .append("</A>\n")

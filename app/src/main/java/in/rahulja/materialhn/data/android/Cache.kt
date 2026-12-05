@@ -40,7 +40,7 @@ class Cache @Inject constructor(
 
   private val insertCounter = java.util.concurrent.atomic.AtomicInteger(0)
 
-  override fun getReadability(itemId: String?) = readableDao.selectByItemId(itemId)?.content
+  override fun getReadability(itemId: String?) = itemId?.let { readableDao.selectByItemId(it) }?.content
 
   override fun putReadability(itemId: String?, content: String?) {
     readableDao.insert(MaterialisticDatabase.Readable(itemId, content))
@@ -52,7 +52,7 @@ class Cache @Inject constructor(
 
 
 
-  override fun isViewed(itemId: String?) = readStoriesDao.selectByItemId(itemId) != null
+  override fun isViewed(itemId: String?) = itemId?.let { readStoriesDao.selectByItemId(it) } != null
 
   override fun isViewed(itemIds: List<String>): List<Boolean> {
     val viewed = readStoriesDao.selectByItemIds(itemIds).map { it.itemId }.toHashSet()
@@ -69,7 +69,7 @@ class Cache @Inject constructor(
         .subscribe({ database.setLiveValue(it) }, { t -> android.util.Log.e("Cache", "Failed to set live value", t) })
   }
 
-  override fun isFavorite(itemId: String?) = itemId != null && savedStoriesDao.selectByItemId(itemId) != null
+  override fun isFavorite(itemId: String?) = itemId?.let { savedStoriesDao.selectByItemId(it) } != null
 
   override fun isFavorite(itemIds: List<String>): List<Boolean> {
     val favorites = savedStoriesDao.selectByItemIds(itemIds).map { it.itemId }.toHashSet()

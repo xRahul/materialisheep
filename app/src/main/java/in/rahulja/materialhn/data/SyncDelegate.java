@@ -68,6 +68,7 @@ import in.rahulja.materialhn.Preferences;
 import in.rahulja.materialhn.R;
 import in.rahulja.materialhn.annotation.Synthetic;
 import in.rahulja.materialhn.widget.AdBlockWebViewClient;
+import in.rahulja.materialhn.widget.ArticleUrlPolicy;
 import in.rahulja.materialhn.widget.CacheableWebView;
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -278,21 +279,25 @@ public class SyncDelegate {
 
     private void loadArticle(@NonNull final HackerNewsItem item) {
         try {
-            mWebView = new CacheableWebView(mContext);
-            mWebView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(mContext)));
-            mWebView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
+            CacheableWebView webView = new CacheableWebView(mContext);
+            webView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(mContext)));
+            webView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
                 @Override
                 public void onProgressChanged(WebView view, int newProgress) {
                     super.onProgressChanged(view, newProgress);
                     notifyArticle(newProgress);
-                    if (newProgress == 100 && mWebView != null) {
-                        mWebView.destroy();
-                        mWebView = null;
+                    if (newProgress == 100) {
+                        view.destroy();
                     }
                 }
             });
             notifyArticle(0);
-            mWebView.loadUrl(item.getUrl());
+            String url = ArticleUrlPolicy.upgradeToHttps(item.getUrl());
+            if (url != null) {
+                webView.loadUrl(url);
+            } else {
+                notifyArticle(100);
+            }
         } catch (Exception e) {
             notifyArticle(100);
         }

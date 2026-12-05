@@ -22,9 +22,13 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import in.rahulja.materialhn.ThemedActivity;
 import in.rahulja.materialhn.MaterialisticApplication;
+import androidx.activity.OnBackPressedCallback;
 import androidx.preference.PreferenceFragmentCompat;
 import android.text.TextUtils;
+import android.view.View;
 import android.view.Window;
+import android.widget.Button;
+import android.widget.ProgressBar;
 
 import in.rahulja.materialhn.R;
 
@@ -33,6 +37,9 @@ import in.rahulja.materialhn.R;
  */
 public class WidgetConfigActivity extends ThemedActivity {
     private int mAppWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID;
+    private Button mOkButton;
+    private ProgressBar mProgressBar;
+    private boolean mIsConfiguring = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +54,8 @@ public class WidgetConfigActivity extends ThemedActivity {
         }
         supportRequestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.activity_widget_config);
+        mOkButton = findViewById(R.id.button_ok);
+        mProgressBar = findViewById(R.id.progress_bar);
         if (savedInstanceState == null) {
             Bundle args = new Bundle();
             args.putInt(AppWidgetManager.EXTRA_APPWIDGET_ID, mAppWidgetId);
@@ -59,8 +68,21 @@ public class WidgetConfigActivity extends ThemedActivity {
                             WidgetConfigurationFragment.class.getName())
                     .commit();
         }
-        // noinspection ConstantConditions
-        findViewById(R.id.button_ok).setOnClickListener(v -> configure());
+        mOkButton.setOnClickListener(v -> configure());
+
+        // Use OnBackPressedCallback instead of deprecated onBackPressed()
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mIsConfiguring) {
+                    // Ignore back press while configuring to avoid RESULT_CANCELED
+                    // which would cause the launcher to delete the widget.
+                    return;
+                }
+                setEnabled(false);
+                finish();
+            }
+        });
     }
 
     @Override
@@ -76,6 +98,10 @@ public class WidgetConfigActivity extends ThemedActivity {
      * result makes the launcher delete the widget that was just placed.
      */
     private void configure() {
+        mIsConfiguring = true;
+        mOkButton.setEnabled(false);
+        mProgressBar.setVisibility(View.VISIBLE);
+
         final int appWidgetId = mAppWidgetId;
         final android.content.Context appContext = getApplicationContext();
         new Thread(
@@ -87,6 +113,9 @@ public class WidgetConfigActivity extends ThemedActivity {
                     }
                     runOnUiThread(
                             () -> {
+                                mIsConfiguring = false;
+                                mProgressBar.setVisibility(View.GONE);
+                                mOkButton.setEnabled(true);
                                 setResult(
                                         RESULT_OK,
                                         new Intent()

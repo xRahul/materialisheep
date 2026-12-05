@@ -18,5 +18,5 @@ interface SyncQueueDao {
     fun getAll(): List<String>
 
     @Query("DELETE FROM sync_queue WHERE itemid = :itemId")
-    fun delete(itemId: String)
+    fun delete(itemId: String?)
 }

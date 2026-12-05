@@ -98,6 +98,14 @@ class FavoriteManager @Inject constructor(
     private fun buildCleared(): Uri.Builder =
         MaterialisticDatabase.getBaseSavedUri().buildUpon().appendPath(URI_PATH_CLEAR)
 
+    /**
+     * Escapes a query string for SQLite LIKE pattern matching with ESCAPE '\\'.
+     * Escapes backslash, percent, and underscore characters.
+     */
+    private fun escapeLikeQuery(query: String): String {
+        return query.replace("\\", "\\\\").replace("%".toRegex(), "\\%").replace("_".toRegex(), "\\_")
+    }
+
     private fun buildRemoved(): Uri.Builder =
         MaterialisticDatabase.getBaseSavedUri().buildUpon().appendPath(URI_PATH_REMOVE)
   }
@@ -412,7 +420,7 @@ class FavoriteManager @Inject constructor(
   private fun query(filter: String?): android.database.Cursor = if (filter.isNullOrEmpty()) {
     savedStoriesDao.selectAllToCursor()
   } else {
-    savedStoriesDao.searchToCursor(filter)
+    savedStoriesDao.searchToCursor(escapeLikeQuery(filter))
   }
 
   @WorkerThread
@@ -430,7 +438,7 @@ class FavoriteManager @Inject constructor(
 
   @WorkerThread
   private fun deleteMultiple(query: String?): Int {
-    val deleted = if (query.isNullOrEmpty()) savedStoriesDao.deleteAll() else savedStoriesDao.deleteByTitle(query)
+    val deleted = if (query.isNullOrEmpty()) savedStoriesDao.deleteAll() else savedStoriesDao.deleteByTitle(escapeLikeQuery(query))
     loader?.load()
     return deleted
   }

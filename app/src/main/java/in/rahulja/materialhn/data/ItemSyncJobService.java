@@ -59,6 +59,9 @@ public class ItemSyncJobService extends JobService {
     public boolean onStartJob(JobParameters jobParameters) {
         String jobId = String.valueOf(jobParameters.getJobId());
         SyncDelegate syncDelegate = createSyncDelegate();
+        if (mSyncDelegates.containsKey(jobId)) {
+            mSyncDelegates.remove(jobId).stopSync();
+        }
         mSyncDelegates.put(jobId, syncDelegate);
         syncDelegate.subscribe(token -> {
             if (TextUtils.equals(jobId, token) || (token == null && TextUtils.isEmpty(new SyncDelegate.Job(jobParameters.getExtras()).id))) {

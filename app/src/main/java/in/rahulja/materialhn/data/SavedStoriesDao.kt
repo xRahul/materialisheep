@@ -22,7 +22,7 @@ interface SavedStoriesDao {
     fun selectAllToCursor(): Cursor
 
     @SuppressWarnings(RoomWarnings.QUERY_MISMATCH)
-    @Query("SELECT * FROM saved WHERE title LIKE '%' || :query || '%' ORDER BY time DESC")
+    @Query("SELECT * FROM saved WHERE title LIKE '%' || :query || '%' ESCAPE '\\' ORDER BY time DESC")
     fun searchToCursor(query: String): Cursor
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -37,11 +37,11 @@ interface SavedStoriesDao {
     @Query("DELETE FROM saved WHERE itemid IN (:itemIds)")
     fun deleteByItemIds(itemIds: List<String>): Int
 
-    @Query("DELETE FROM saved WHERE title LIKE '%' || :query || '%'")
+    @Query("DELETE FROM saved WHERE title LIKE '%' || :query || '%' ESCAPE '\\'")
     fun deleteByTitle(query: String): Int
 
     @Query("SELECT * FROM saved WHERE itemid = :itemId")
-    fun selectByItemId(itemId: String): SavedStory?
+    fun selectByItemId(itemId: String?): SavedStory?
 
     @Query("SELECT * FROM saved WHERE itemid IN (:itemIds)")
     fun selectByItemIds(itemIds: List<String>): List<SavedStory>

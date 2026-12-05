@@ -56,10 +56,10 @@ public class WidgetProvider extends AppWidgetProvider {
                 () -> {
                   WidgetHelper widgetHelper = new WidgetHelper(context);
                   for (int appWidgetId : appWidgetIds) {
-                    // This broadcast is spoofable; only refresh widgets we own.
-                    if (isKnownWidget(context, appWidgetId)) {
-                      widgetHelper.configure(appWidgetId);
-                    }
+                    // ACTION_APPWIDGET_UPDATE is a system broadcast; configure all widgets
+                    // in the list. The ownership check is only needed for the spoofable
+                    // ACTION_REFRESH_WIDGET custom action.
+                    widgetHelper.configure(appWidgetId);
                   }
                   pendingResult.finish();
                 })

@@ -67,7 +67,8 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
 
     @VisibleForTesting
     protected static Builder<MaterialisticDatabase> setupBuilder(Builder<MaterialisticDatabase> builder) {
-        return builder.addMigrations(new Migration(3, 4) {
+        return builder.enableMultiInstanceInvalidation()
+                .addMigrations(new Migration(3, 4) {
             @Override
             public void migrate(@NonNull SupportSQLiteDatabase database) {
                 database.execSQL(DbConstants.SQL_CREATE_SAVED_TABLE);
@@ -90,7 +91,10 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
         }, new Migration(5, 6) {
             @Override
             public void migrate(@NonNull SupportSQLiteDatabase database) {
-                database.execSQL("CREATE INDEX IF NOT EXISTS index_read_itemid ON read(itemid)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_read_itemid ON read(itemid)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_readable_itemid ON readable(itemid)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_saved_itemid ON saved(itemid)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sync_queue_itemid ON sync_queue(itemid)");
             }
         });
     }
@@ -164,7 +168,7 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
     /**
      * A Room entity that represents a read story.
      */
-    @Entity(tableName = "read", indices = {@Index("itemid")})
+    @Entity(tableName = "read", indices = {@Index(value = "itemid", unique = true)})
     public static class ReadStory {
         @PrimaryKey(autoGenerate = true)
         @ColumnInfo(name = "_id")
@@ -205,24 +209,19 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
                 return false;
 
             ReadStory readStory = (ReadStory) o;
-
-            if (id != readStory.id)
-                return false;
             return itemId != null ? itemId.equals(readStory.itemId) : readStory.itemId == null;
         }
 
         @Override
         public int hashCode() {
-            int result = id;
-            result = 31 * result + (itemId != null ? itemId.hashCode() : 0);
-            return result;
+            return itemId != null ? itemId.hashCode() : 0;
         }
     }
 
     /**
      * A Room entity that represents readable content for a story.
      */
-    @Entity
+    @Entity(tableName = "readable", indices = {@Index(value = "itemid", unique = true)})
     public static class Readable {
         @PrimaryKey(autoGenerate = true)
         @ColumnInfo(name = "_id")
@@ -274,9 +273,6 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
                 return false;
 
             Readable readable = (Readable) o;
-
-            if (id != readable.id)
-                return false;
             if (itemId != null ? !itemId.equals(readable.itemId) : readable.itemId != null)
                 return false;
             return content != null ? content.equals(readable.content) : readable.content == null;
@@ -284,8 +280,7 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
 
         @Override
         public int hashCode() {
-            int result = id;
-            result = 31 * result + (itemId != null ? itemId.hashCode() : 0);
+            int result = itemId != null ? itemId.hashCode() : 0;
             result = 31 * result + (content != null ? content.hashCode() : 0);
             return result;
         }
@@ -294,7 +289,7 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
     /**
      * A Room entity that represents a saved story.
      */
-    @Entity(tableName = "saved")
+    @Entity(tableName = "saved", indices = {@Index(value = "itemid", unique = true)})
     public static class SavedStory {
         @PrimaryKey(autoGenerate = true)
         @ColumnInfo(name = "_id")
@@ -365,7 +360,7 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
     /**
      * A Room entity that represents a sync queue entry.
      */
-    @Entity(tableName = "sync_queue")
+    @Entity(tableName = "sync_queue", indices = {@Index(value = "itemid", unique = true)})
     public static class SyncQueueEntry {
         @PrimaryKey(autoGenerate = true)
         @ColumnInfo(name = "_id")

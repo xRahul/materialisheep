@@ -19,8 +19,9 @@ package in.rahulja.materialhn.data;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
-import androidx.annotation.Nullable;
+import android.text.TextUtils;
 import android.webkit.WebView;
+import androidx.annotation.Nullable;
 
 import in.rahulja.materialhn.Preferences;
 import in.rahulja.materialhn.widget.AdBlockWebViewClient;
@@ -35,6 +36,8 @@ public class WebCacheService extends Service {
      */
     static final String EXTRA_URL = "extra:url";
 
+    private CacheableWebView mWebView;
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {
@@ -45,11 +48,16 @@ public class WebCacheService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) { // restarted
             stopSelf(startId);
-            return START_STICKY;
+            return START_NOT_STICKY;
         }
-        CacheableWebView webView = new CacheableWebView(this);
-        webView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(this)));
-        webView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
+        String url = intent.getStringExtra(EXTRA_URL);
+        if (TextUtils.isEmpty(url) || !(url.startsWith("http://") || url.startsWith("https://"))) {
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        mWebView = new CacheableWebView(this);
+        mWebView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(this)));
+        mWebView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 super.onProgressChanged(view, newProgress);
@@ -58,7 +66,16 @@ public class WebCacheService extends Service {
                 }
             }
         });
-        webView.loadUrl(intent.getStringExtra(EXTRA_URL));
-        return START_STICKY;
+        mWebView.loadUrl(url);
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (mWebView != null) {
+            mWebView.destroy();
+            mWebView = null;
+        }
     }
 }

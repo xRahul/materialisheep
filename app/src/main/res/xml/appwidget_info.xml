@@ -26,4 +26,8 @@
     android:widgetCategory="home_screen"
     android:previewImage="@drawable/appwidget_preview"
     android:configure="in.rahulja.materialhn.appwidget.WidgetConfigActivity"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:maxResizeWidth="480dp"
+    android:maxResizeHeight="360dp"
      />

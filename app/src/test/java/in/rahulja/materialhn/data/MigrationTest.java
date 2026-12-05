@@ -11,7 +11,6 @@ import org.robolectric.RobolectricTestRunner;
 
 import java.util.List;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -26,6 +25,7 @@ public class MigrationTest {
         // Mock the builder
         RoomDatabase.Builder<MaterialisticDatabase> builder = mock(RoomDatabase.Builder.class);
         when(builder.addMigrations(any())).thenReturn(builder);
+        when(builder.enableMultiInstanceInvalidation()).thenReturn(builder);
 
         // Call the method that adds migrations
         MaterialisticDatabase.setupBuilder(builder);
@@ -51,6 +51,9 @@ public class MigrationTest {
         SupportSQLiteDatabase db = mock(SupportSQLiteDatabase.class);
         migration5to6.migrate(db);
 
-        verify(db).execSQL("CREATE INDEX IF NOT EXISTS index_read_itemid ON read(itemid)");
+        verify(db).execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_read_itemid ON read(itemid)");
+        verify(db).execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_readable_itemid ON readable(itemid)");
+        verify(db).execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_saved_itemid ON saved(itemid)");
+        verify(db).execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sync_queue_itemid ON sync_queue(itemid)");
     }
 }

@@ -222,47 +222,50 @@ public class WidgetHelper {
 
     for (int i = 0; i < count; i++) {
       Item item = items[i];
+      long itemId;
       if (item == null) {
-        itemsBuilder.addItem(
-            i,
-            new RemoteViews(
-                mContext.getPackageName(),
-                config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget));
-        continue;
-      }
-      if (item.getLocalRevision() <= 0) {
+        itemId = -(i + 1L); // negative sentinel for null items
+      } else if (item.getLocalRevision() <= 0) {
         Item remoteItem = mItemManager.getItem(item.getId(), ItemManager.MODE_NETWORK);
         if (remoteItem != null) {
           item.populate(remoteItem);
+          itemId = item.getLongId();
         } else {
-          itemsBuilder.addItem(
-              i,
-              new RemoteViews(
-                  mContext.getPackageName(),
-                  config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget));
-          continue;
+          itemId = -(i + 1L); // negative sentinel for fetch failures
         }
+      } else {
+        itemId = item.getLongId();
       }
 
       RemoteViews itemViews =
-          new RemoteViews(
-              mContext.getPackageName(),
-              config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget);
-      itemViews.setTextViewText(R.id.title, item.getDisplayedTitle());
-      itemViews.setTextViewText(
-          R.id.score,
-          new SpannableStringBuilder()
-              .append(getSpan(item.getScore(), SCORE, hotThreshold * AppUtils.HOT_FACTOR))
-              .append(SUBTITLE_SEPARATOR)
-              .append(getSpan(item.getKidCount(), COMMENT, hotThreshold)));
-      itemViews.setOnClickFillInIntent(
-          R.id.item_view, new Intent().setData(AppUtils.createItemUri(item.getId())));
+            new RemoteViews(
+                mContext.getPackageName(),
+                config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget);
+      if (itemId >= 0) {
+        itemViews.setTextViewText(R.id.title, item.getDisplayedTitle());
+        itemViews.setTextViewText(
+            R.id.score,
+            new SpannableStringBuilder()
+                .append(getSpan(item.getScore(), SCORE, hotThreshold * AppUtils.HOT_FACTOR))
+                .append(SUBTITLE_SEPARATOR)
+                .append(getSpan(item.getKidCount(), COMMENT, hotThreshold)));
+        itemViews.setOnClickFillInIntent(
+            R.id.item_view, new Intent().setData(AppUtils.createItemUri(item.getId())));
+      }
 
-      itemsBuilder.addItem(item.getLongId(), itemViews);
+      itemsBuilder.addItem(itemId, itemViews);
     }
 
     remoteViews.setRemoteAdapter(android.R.id.list, itemsBuilder.build());
     remoteViews.setEmptyView(android.R.id.list, R.id.empty);
+    // Update empty view text based on whether items were found
+    String emptyText;
+    if (count == 0) {
+      emptyText = mContext.getString(R.string.no_stories_widget);
+    } else {
+      emptyText = mContext.getString(R.string.loading_text);
+    }
+    remoteViews.setTextViewText(R.id.empty, emptyText);
     Intent templateIntent = new Intent(Intent.ACTION_VIEW);
     templateIntent.setPackage(mContext.getPackageName());
     remoteViews.setPendingIntentTemplate(
