@@ -5,11 +5,15 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.animation.ValueAnimator;
 import android.os.Build;
+import android.os.Looper;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
@@ -34,7 +38,16 @@ import in.rahulja.materialhn.accounts.UserServices;
 import in.rahulja.materialhn.data.FavoriteManager;
 import in.rahulja.materialhn.data.Item;
 import in.rahulja.materialhn.data.ItemManager;
+import in.rahulja.materialhn.data.ResponseListener;
 import in.rahulja.materialhn.data.SessionManager;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
+import io.reactivex.rxjava3.disposables.Disposable;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = Build.VERSION_CODES.S)
@@ -180,5 +193,163 @@ public class StorySkeletonPlaceholderTest {
         adapter.onViewRecycled(holder);
         assertNull(holder.getAnimator());
         assertEquals(1.0f, holder.itemView.getAlpha(), 0.001f);
+    }
+
+    private static class StubItem {
+        final Item item;
+        final AtomicInteger revision;
+
+        StubItem(Item item, AtomicInteger revision) {
+            this.item = item;
+            this.revision = revision;
+        }
+    }
+
+    private static class CapturedBatch {
+        String[] ids;
+        ResponseListener<Item[]> listener;
+    }
+
+    private static class CountingUpdateListener implements StoryRecyclerViewAdapter.UpdateListener {
+        int errors;
+
+        @Override
+        public void onUpdated(boolean showAll, int itemCount, View.OnClickListener actionClickListener) {
+        }
+
+        @Override
+        public void onLoadError() {
+            errors++;
+        }
+    }
+
+    private StubItem stubItem(String id, long longId, int rank, int initialRevision, String title) {
+        Item item = mock(Item.class);
+        AtomicInteger revision = new AtomicInteger(initialRevision);
+        AtomicReference<String> displayedTitle = new AtomicReference<>(title);
+        when(item.getId()).thenReturn(id);
+        when(item.getLongId()).thenReturn(longId);
+        when(item.getRank()).thenReturn(rank);
+        when(item.getLocalRevision()).thenAnswer(invocation -> revision.get());
+        when(item.getDisplayedTitle()).thenAnswer(invocation -> displayedTitle.get());
+        when(item.getTitle()).thenAnswer(invocation -> displayedTitle.get());
+        org.mockito.Mockito.doAnswer(invocation -> {
+            revision.set(1);
+            Item source = invocation.getArgument(0);
+            if (source != null && source.getTitle() != null) {
+                displayedTitle.set(source.getTitle());
+            }
+            return null;
+        }).when(item).populate(any(Item.class));
+        org.mockito.Mockito.doAnswer(invocation -> {
+            revision.set(invocation.getArgument(0));
+            return null;
+        }).when(item).setLocalRevision(anyInt());
+        return new StubItem(item, revision);
+    }
+
+    private StoryRecyclerViewAdapter createAdapter(List<CapturedBatch> batches) {
+        StoryRecyclerViewAdapter adapter = new StoryRecyclerViewAdapter(mActivity);
+        mRecyclerView.setAdapter(adapter);
+        ItemManager manager = mock(ItemManager.class);
+        when(manager.getItems(any(String[].class), anyInt(), any(ResponseListener.class)))
+                .thenAnswer(invocation -> {
+                    CapturedBatch batch = new CapturedBatch();
+                    batch.ids = invocation.getArgument(0);
+                    batch.listener = invocation.getArgument(2);
+                    batches.add(batch);
+                    return Disposable.empty();
+                });
+        adapter.mItemManager = manager;
+        return adapter;
+    }
+
+    private void dispatchPending() {
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    @Test
+    public void allVisibleItemsFail_removesSkeletonsAndReportsError() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem first = stubItem("1", 1L, 1, -1, null);
+        StubItem second = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{first.item, second.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(1, batches.size());
+        batches.get(0).listener.onError("failed");
+        assertEquals(0, adapter.getItems().size());
+        assertEquals(0, adapter.getItemCount());
+        assertEquals(1, listener.errors);
+    }
+
+    @Test
+    public void partialFailure_keepsLoadedRowsAndRemovesOnlyFailedIds() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem first = stubItem("1", 1L, 1, -1, null);
+        StubItem second = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{first.item, second.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(1, batches.size());
+        StubItem loaded = stubItem("1", 1L, 1, 1, "Loaded");
+        batches.get(0).listener.onResponse(new Item[]{loaded.item});
+        assertEquals(1, adapter.getItems().size());
+        assertEquals("1", adapter.getItems().get(0).getId());
+        assertEquals(1, listener.errors);
+    }
+
+    @Test
+    public void firstBatchFailsWhileSecondInFlight_waits() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem first = stubItem("1", 1L, 1, -1, null);
+        StubItem second = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{first.item, second.item});
+        adapter.loadItem(0);
+        dispatchPending();
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(2, batches.size());
+        assertTrue(Arrays.equals(new String[]{"1"}, batches.get(0).ids));
+        assertTrue(Arrays.equals(new String[]{"2"}, batches.get(1).ids));
+        batches.get(0).listener.onError("failed");
+        assertEquals(0, listener.errors);
+        assertEquals(1, adapter.getItems().size());
+        assertEquals("2", adapter.getItems().get(0).getId());
+        StubItem loaded = stubItem("2", 2L, 2, 1, "Loaded");
+        batches.get(1).listener.onResponse(new Item[]{loaded.item});
+        assertEquals(1, adapter.getItems().size());
+        assertEquals("2", adapter.getItems().get(0).getId());
+        assertEquals(1, listener.errors);
+    }
+
+    @Test
+    public void singleItemRefreshError_keepsLoadedRowAndReportsError() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem stale = stubItem("1", 1L, 1, 1, "Stale title");
+        adapter.setItems(new Item[]{stale.item});
+        stale.revision.set(0);
+        StoryRecyclerViewAdapter.ItemResponseListener itemListener =
+                new StoryRecyclerViewAdapter.ItemResponseListener(adapter, stale.item);
+        itemListener.onError("failed");
+        assertEquals(1, adapter.getItems().size());
+        assertEquals("1", adapter.getItems().get(0).getId());
+        assertEquals("Stale title", stale.item.getDisplayedTitle());
+        assertEquals(adapter.mFavoriteRevision, stale.item.getLocalRevision());
+        assertEquals(1, listener.errors);
     }
 }

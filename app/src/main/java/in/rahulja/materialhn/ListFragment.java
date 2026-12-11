@@ -172,6 +172,12 @@ public class ListFragment extends BaseListFragment {
           getAdapter().setCacheMode(mCacheMode);
           refresh();
         });
+    mErrorView.findViewById(R.id.button_retry).setOnClickListener(
+        v -> {
+          mCacheMode = ItemManager.MODE_NETWORK;
+          getAdapter().setCacheMode(mCacheMode);
+          refresh();
+        });
     return view;
   }
 
@@ -218,26 +224,34 @@ public class ListFragment extends BaseListFragment {
     getAdapter().setCacheMode(mCacheMode);
     getAdapter()
         .setUpdateListener(
-            (showAll, itemCount, actionClickListener) -> {
-              if (showAll) {
-                Snackbar.make(
-                        mRecyclerView,
-                        getResources()
-                            .getQuantityString(R.plurals.new_stories_count, itemCount, itemCount),
-                        Snackbar.LENGTH_LONG)
-                    .setAction(R.string.show_me, actionClickListener)
-                    .show();
-              } else {
-                final Snackbar snackbar =
-                    Snackbar.make(
-                        mRecyclerView,
-                        getResources()
-                            .getQuantityString(R.plurals.showing_new_stories, itemCount, itemCount),
-                        Snackbar.LENGTH_INDEFINITE);
-                snackbar.setAction(R.string.show_all, actionClickListener).show();
-            }
+            new StoryRecyclerViewAdapter.UpdateListener() {
+              @Override
+              public void onUpdated(
+                  boolean showAll, int itemCount, View.OnClickListener actionClickListener) {
+                if (showAll) {
+                  Snackbar.make(
+                          mRecyclerView,
+                          getResources()
+                              .getQuantityString(R.plurals.new_stories_count, itemCount, itemCount),
+                          Snackbar.LENGTH_LONG)
+                      .setAction(R.string.show_me, actionClickListener)
+                      .show();
+                } else {
+                  final Snackbar snackbar =
+                      Snackbar.make(
+                          mRecyclerView,
+                          getResources()
+                              .getQuantityString(R.plurals.showing_new_stories, itemCount, itemCount),
+                          Snackbar.LENGTH_INDEFINITE);
+                  snackbar.setAction(R.string.show_all, actionClickListener).show();
+                }
+              }
 
-        });
+              @Override
+              public void onLoadError() {
+                onItemsLoaded(null);
+              }
+            });
         mStoryListViewModel = new ViewModelProvider(this, new StoryListViewModel.Factory(
                 itemManager,
                 kotlinx.coroutines.Dispatchers.getIO()
@@ -340,6 +354,7 @@ public class ListFragment extends BaseListFragment {
       return;
     }
     if (items == null) {
+      getAdapter().setLoading(false);
       mSwipeRefreshLayout.setRefreshing(false);
       if (getAdapter().getItems() == null || getAdapter().getItems().size() == 0) {
         mEmptyView.setVisibility(View.GONE);

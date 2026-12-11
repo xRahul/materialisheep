@@ -144,6 +144,10 @@ public class StoryRecyclerViewAdapter extends
     private final java.util.Map<String, Item> mItemMap = new java.util.HashMap<>();
     @Synthetic
     final Set<String> mPendingIds = new HashSet<>();
+    @Synthetic
+    int mDetailRequestsInFlight;
+    @Synthetic
+    boolean mDetailErrorPending;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mAnchorView;
 
@@ -188,7 +192,8 @@ public class StoryRecyclerViewAdapter extends
             }
             String[] ids = mPendingIds.toArray(new String[0]);
             mPendingIds.clear();
-            ItemsResponseListener listener = new ItemsResponseListener(StoryRecyclerViewAdapter.this);
+            ItemsResponseListener listener = new ItemsResponseListener(StoryRecyclerViewAdapter.this, ids);
+            mDetailRequestsInFlight++;
             Disposable disposable = mItemManager.getItems(ids, getItemCacheMode(), listener);
             listener.mDisposable = disposable;
             AppUtils.addDisposable(mDisposables, disposable);
@@ -240,6 +245,8 @@ public class StoryRecyclerViewAdapter extends
 
     public interface UpdateListener {
         void onUpdated(boolean showAll, int itemCount, View.OnClickListener actionClickListener);
+
+        void onLoadError();
     }
 
     public StoryRecyclerViewAdapter(Context context) {
@@ -697,6 +704,68 @@ public class StoryRecyclerViewAdapter extends
     }
 
     @Synthetic
+    void onItemLoadFailed(Item item) {
+        if (item == null) {
+            return;
+        }
+        if (!TextUtils.isEmpty(item.getDisplayedTitle())) {
+            item.setLocalRevision(mFavoriteRevision);
+            int index = getItems().indexOf(item);
+            if (index >= 0) {
+                notifyItemChanged(index);
+            }
+            reportDetailErrorIfTerminal(1);
+        } else {
+            removeFailedItem(item.getId());
+            reportDetailErrorIfTerminal(1);
+        }
+    }
+
+    private void removeFailedItem(String id) {
+        Item e = mItemMap.remove(id);
+        if (e != null) {
+            int p = getItems().indexOf(e);
+            if (p >= 0) {
+                mItems.removeItemAt(p);
+            }
+        }
+    }
+
+    private boolean hasLoadedRow() {
+        for (int i = 0; i < mItems.size(); i++) {
+            if (isItemAvailable(mItems.get(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isDetailTerminal() {
+        return mDetailRequestsInFlight == 0 && mPendingIds.isEmpty();
+    }
+
+    @Synthetic
+    void reportDetailErrorIfTerminal(int failedCount) {
+        if (failedCount > 0) {
+            if (hasLoadedRow() || isDetailTerminal()) {
+                mDetailErrorPending = false;
+                if (mUpdateListener != null) {
+                    mUpdateListener.onLoadError();
+                }
+            } else {
+                mDetailErrorPending = true;
+            }
+            return;
+        }
+        if (mDetailErrorPending && (hasLoadedRow() || isDetailTerminal())) {
+            mDetailErrorPending = false;
+            if (mUpdateListener != null) {
+                mUpdateListener.onLoadError();
+            }
+        }
+    }
+
+    @Synthetic
     void showMoreOptions(View v, final Item story, final ItemViewHolder holder) {
         mPopupMenu.create(mContext, v, Gravity.NO_GRAVITY)
                 .inflate(R.menu.menu_contextual_story)
@@ -852,50 +921,101 @@ public class StoryRecyclerViewAdapter extends
 
         @Override
         public void onResponse(@Nullable Item response) {
-            if (mAdapter.get() != null && mAdapter.get().isAttached() && response != null) {
-                mPartialItem.populate(response);
-                mAdapter.get().onItemLoaded(mPartialItem);
-            }
-        }
-
-        @Override
-        public void onError(String errorMessage) {
-            // do nothing
-        }
-    }
-
-    static class ItemsResponseListener implements ResponseListener<Item[]> {
-        private final WeakReference<StoryRecyclerViewAdapter> mAdapter;
-        @Nullable
-        Disposable mDisposable;
-
-        ItemsResponseListener(StoryRecyclerViewAdapter adapter) {
-            mAdapter = new WeakReference<>(adapter);
-        }
-
-        private void onTerminal() {
-            Disposable disposable = mDisposable;
-            if (disposable != null) {
-                mDisposable = null;
-                StoryRecyclerViewAdapter adapter = mAdapter.get();
-                if (adapter != null) {
-                    adapter.mDisposables.remove(disposable);
+            StoryRecyclerViewAdapter adapter = mAdapter.get();
+            if (adapter != null && adapter.isAttached()) {
+                if (response != null) {
+                    mPartialItem.populate(response);
+                    adapter.onItemLoaded(mPartialItem);
+                } else {
+                    adapter.onItemLoadFailed(mPartialItem);
                 }
             }
         }
 
         @Override
-        public void onResponse(Item[] items) {
-            onTerminal();
+        public void onError(String errorMessage) {
             StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter != null && adapter.isAttached() && items != null) {
-                adapter.updateItems(items);
+            if (adapter != null && adapter.isAttached()) {
+                adapter.onItemLoadFailed(mPartialItem);
+            }
+        }
+    }
+
+    static class ItemsResponseListener implements ResponseListener<Item[]> {
+        private final WeakReference<StoryRecyclerViewAdapter> mAdapter;
+        private final String[] mRequestedIds;
+        @Nullable
+        Disposable mDisposable;
+        private boolean mTerminated;
+
+        ItemsResponseListener(StoryRecyclerViewAdapter adapter, String[] requestedIds) {
+            mAdapter = new WeakReference<>(adapter);
+            mRequestedIds = requestedIds != null ? requestedIds : new String[0];
+        }
+
+        private void onTerminal() {
+            if (mTerminated) {
+                return;
+            }
+            mTerminated = true;
+            StoryRecyclerViewAdapter adapter = mAdapter.get();
+            Disposable disposable = mDisposable;
+            mDisposable = null;
+            if (disposable != null && adapter != null) {
+                adapter.mDisposables.remove(disposable);
+            }
+            if (adapter != null && adapter.mDetailRequestsInFlight > 0) {
+                adapter.mDetailRequestsInFlight--;
             }
         }
 
         @Override
-        public void onError(String error) {
+        public void onResponse(Item[] items) {
+            if (mTerminated) {
+                return;
+            }
             onTerminal();
+            StoryRecyclerViewAdapter adapter = mAdapter.get();
+            if (adapter == null) {
+                return;
+            }
+            if (items != null && adapter.isAttached()) {
+                adapter.updateItems(items);
+            }
+            Set<String> returnedIds = new HashSet<>();
+            if (items != null) {
+                for (Item item : items) {
+                    if (item != null) {
+                        returnedIds.add(item.getId());
+                    }
+                }
+            }
+            int failedCount = 0;
+            for (String id : mRequestedIds) {
+                if (!returnedIds.contains(id)) {
+                    failedCount++;
+                    adapter.removeFailedItem(id);
+                }
+            }
+            adapter.reportDetailErrorIfTerminal(failedCount);
+        }
+
+        @Override
+        public void onError(String error) {
+            if (mTerminated) {
+                return;
+            }
+            onTerminal();
+            StoryRecyclerViewAdapter adapter = mAdapter.get();
+            if (adapter == null) {
+                return;
+            }
+            int failedCount = 0;
+            for (String id : mRequestedIds) {
+                failedCount++;
+                adapter.removeFailedItem(id);
+            }
+            adapter.reportDetailErrorIfTerminal(failedCount);
         }
     }
 
