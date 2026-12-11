@@ -105,4 +105,58 @@ class StoryListViewModelTest {
         org.mockito.Mockito.verify(itemManager, org.mockito.Mockito.times(1)).getStories("filter", ItemManager.MODE_DEFAULT)
     }
 
+    @Test
+    fun getStories_failure_exposes_error_and_allows_retry() {
+        // Arrange - first call fails, retry succeeds
+        val items = arrayOf(item)
+        `when`(itemManager.getStories("filter", ItemManager.MODE_DEFAULT))
+            .thenThrow(RuntimeException("offline"))
+            .thenReturn(items)
+
+        // Act - first load
+        viewModel.getStories("filter", ItemManager.MODE_DEFAULT)
+        ShadowLooper.idleMainLooper()
+
+        // Assert - failure exposed, no false empty success
+        val failedState = viewModel.stories.value
+        assertNull(failedState.current)
+        assertFalse(failedState.isLoading)
+        assertEquals("offline", failedState.error?.message)
+
+        // Act - retry via refresh
+        viewModel.refreshStories("filter", ItemManager.MODE_DEFAULT)
+        ShadowLooper.idleMainLooper()
+
+        // Assert - retry succeeds
+        val retryState = viewModel.stories.value
+        assertEquals(1, retryState.current?.size)
+        assertNull(retryState.error)
+        assertFalse(retryState.isLoading)
+    }
+
+    @Test
+    fun refreshFailure_preservesPreviousStories() {
+        // Arrange - successful first load
+        val items = arrayOf(item)
+        `when`(itemManager.getStories("filter", ItemManager.MODE_DEFAULT)).thenReturn(items)
+        viewModel.getStories("filter", ItemManager.MODE_DEFAULT)
+        ShadowLooper.idleMainLooper()
+        assertEquals(1, viewModel.stories.value.current?.size)
+
+        // Arrange - failing refresh
+        `when`(itemManager.getStories("filter", ItemManager.MODE_DEFAULT))
+            .thenThrow(RuntimeException("offline"))
+
+        // Act - refresh
+        viewModel.refreshStories("filter", ItemManager.MODE_DEFAULT)
+        ShadowLooper.idleMainLooper()
+
+        // Assert - old stories remain, error exposed
+        val state = viewModel.stories.value
+        assertEquals(1, state.current?.size)
+        assertEquals(item, state.current?.get(0))
+        assertNotNull(state.error)
+        assertFalse(state.isLoading)
+    }
+
 }

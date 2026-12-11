@@ -66,7 +66,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   private static final String STATE_EMPTY = "state:empty";
   private static final String STATE_READABILITY = "state:readability";
   private static final String STATE_FULLSCREEN = "state:fullscreen";
-  private static final String STATE_CONTENT = "state:content";
   private static final int DEFAULT_PROGRESS = 20;
   public static final String PDF_LOADER_URL = "file:///android_asset/pdf/index.html";
   private static final String PDF_MIME_TYPE = "application/pdf";
@@ -102,6 +101,7 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   private View mErrorPanel;
   private TextView mErrorMessage;
   private boolean mUpgradedFromHttp;
+  private boolean mMainFrameHttpError;
   private boolean mIsRemoteContent = true;
 
   @Override
@@ -124,7 +124,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     super.onCreate(savedInstanceState);
     if (savedInstanceState != null) {
       mFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN, false);
-      mContent = savedInstanceState.getString(STATE_CONTENT);
       mEmpty = savedInstanceState.getBoolean(STATE_EMPTY, false);
       mReadability = savedInstanceState.getBoolean(STATE_READABILITY, false);
       mItem = BundleCompat.getParcelable(savedInstanceState, EXTRA_ITEM, WebItem.class);
@@ -133,7 +132,7 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
           Preferences.getDefaultStoryView(getActivity()) == Preferences.StoryViewMode.Readability;
       mItem = BundleCompat.getParcelable(getArguments(), EXTRA_ITEM, WebItem.class);
     }
-    mIsHackerNewsUrl = AppUtils.isHackerNewsUrl(mItem);
+    mIsHackerNewsUrl = mItem != null && AppUtils.isHackerNewsUrl(mItem);
   }
 
   @Override
@@ -267,7 +266,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   public void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putBoolean(STATE_FULLSCREEN, mFullscreen);
-    outState.putString(STATE_CONTENT, mContent);
     outState.putParcelable(EXTRA_ITEM, mItem);
     outState.putBoolean(STATE_EMPTY, mEmpty);
     outState.putBoolean(STATE_READABILITY, mReadability);
@@ -362,7 +360,12 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
 
   @Override
   protected void load() {
+    mMainFrameHttpError = false;
     if (mWebView == null) {
+      return;
+    }
+    if (mItem == null) {
+      showError(R.string.web_error_generic);
       return;
     }
     hideError();
@@ -573,6 +576,7 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
           @Override
           public void onPageStarted(android.webkit.WebView view, String url, Bitmap favicon) {
             super.onPageStarted(view, url, favicon);
+            mMainFrameHttpError = false;
             if (getActivity() != null) {
               getActivity().invalidateOptionsMenu();
             }
@@ -597,6 +601,10 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
           @Override
           public void onPageCommitVisible(android.webkit.WebView view, String url) {
             super.onPageCommitVisible(view, url);
+            if (mMainFrameHttpError) {
+              view.setVisibility(GONE);
+              return;
+            }
             hideError();
           }
 
@@ -609,6 +617,24 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
             if (!request.isForMainFrame() || AppUtils.isAbortedError(error)) {
               return;
             }
+            showError(
+                mUpgradedFromHttp
+                    ? R.string.web_error_https_only
+                    : R.string.web_error_generic);
+          }
+
+          @Override
+          public void onReceivedHttpError(
+              android.webkit.WebView view,
+              android.webkit.WebResourceRequest request,
+              android.webkit.WebResourceResponse errorResponse) {
+            super.onReceivedHttpError(view, request, errorResponse);
+            if (!request.isForMainFrame()
+                || errorResponse == null
+                || errorResponse.getStatusCode() < 400) {
+              return;
+            }
+            mMainFrameHttpError = true;
             showError(
                 mUpgradedFromHttp
                     ? R.string.web_error_https_only
@@ -929,6 +955,13 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     bindContent();
   }
 
+  @Synthetic
+  void onItemLoadError() {
+    if (isAttached()) {
+      showError(R.string.web_error_generic);
+    }
+  }
+
   private void downloadFileAndRenderPdf(String url) {
     mFileDownloader.downloadFile(
         url,
@@ -972,14 +1005,23 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
 
     @Override
     public void onResponse(@Nullable Item response) {
-      if (mFragment.get() != null && mFragment.get().isAttached() && response != null) {
-        mFragment.get().onItemLoaded(response);
+      WebFragment fragment = mFragment.get();
+      if (fragment == null || !fragment.isAttached()) {
+        return;
+      }
+      if (response != null) {
+        fragment.onItemLoaded(response);
+      } else {
+        fragment.onItemLoadError();
       }
     }
 
     @Override
     public void onError(String errorMessage) {
-      // do nothing
+      WebFragment fragment = mFragment.get();
+      if (fragment != null && fragment.isAttached()) {
+        fragment.onItemLoadError();
+      }
     }
   }
 

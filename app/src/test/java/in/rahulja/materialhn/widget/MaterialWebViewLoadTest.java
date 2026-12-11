@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import android.app.Activity;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -91,10 +92,14 @@ public class MaterialWebViewLoadTest {
   }
 
   private WebResourceRequest request(String url, String method) {
+    return request(url, method, true);
+  }
+
+  private WebResourceRequest request(String url, String method, boolean mainFrame) {
     WebResourceRequest request = mock(WebResourceRequest.class);
     when(request.getUrl()).thenReturn(Uri.parse(url));
     when(request.getMethod()).thenReturn(method);
-    when(request.isForMainFrame()).thenReturn(true);
+    when(request.isForMainFrame()).thenReturn(mainFrame);
     return request;
   }
 
@@ -184,6 +189,66 @@ public class MaterialWebViewLoadTest {
         "a failed page must not replace the error panel",
         INVISIBLE,
         webView.getVisibility());
+  }
+
+  @Test
+  public void testMainFrameHttpErrorClearsPendingLoad() {
+    MaterialWebView webView = createWebView();
+    webView.reloadUrl("https://a.com/three");
+    assertTrue("a fresh load hides back navigation until it commits",
+        webView.mClearHistoryOnCommit);
+    assertEquals("https://a.com/three", webView.mPendingUrl);
+
+    WebResourceResponse response = mock(WebResourceResponse.class);
+    when(response.getStatusCode()).thenReturn(500);
+    clientOf(webView).onReceivedHttpError(webView, request("https://a.com/three", "GET"), response);
+
+    assertFalse("an HTTP-error load must not keep back navigation disabled",
+        webView.mClearHistoryOnCommit);
+    assertNull("an HTTP-error load must not reveal itself on a late finish", webView.mPendingUrl);
+  }
+
+  @Test
+  public void testSubresourceHttpErrorLeavesPendingLoadIntact() {
+    MaterialWebView webView = createWebView();
+    webView.reloadUrl("https://a.com/three");
+
+    WebResourceResponse response = mock(WebResourceResponse.class);
+    when(response.getStatusCode()).thenReturn(500);
+    clientOf(webView)
+        .onReceivedHttpError(webView, request("https://a.com/three", "GET", false), response);
+
+    assertTrue("a subresource HTTP error must not cancel the main-frame load's history reset",
+        webView.mClearHistoryOnCommit);
+    assertEquals("https://a.com/three", webView.mPendingUrl);
+  }
+
+  @Test
+  public void testHttpResponseBelow400LeavesPendingLoadIntact() {
+    MaterialWebView webView = createWebView();
+    webView.reloadUrl("https://a.com/three");
+
+    WebResourceResponse response = mock(WebResourceResponse.class);
+    when(response.getStatusCode()).thenReturn(302);
+    clientOf(webView).onReceivedHttpError(
+        webView, request("https://a.com/three", "GET"), response);
+
+    assertTrue("a <400 response must not cancel the pending load's history reset",
+        webView.mClearHistoryOnCommit);
+    assertEquals("https://a.com/three", webView.mPendingUrl);
+  }
+
+  @Test
+  public void testNullHttpErrorResponseLeavesPendingLoadIntact() {
+    MaterialWebView webView = createWebView();
+    webView.reloadUrl("https://a.com/three");
+
+    clientOf(webView).onReceivedHttpError(
+        webView, request("https://a.com/three", "GET"), null);
+
+    assertTrue("a null HTTP error response must not cancel the pending load's history reset",
+        webView.mClearHistoryOnCommit);
+    assertEquals("https://a.com/three", webView.mPendingUrl);
   }
 
   private android.webkit.WebResourceError error() {

@@ -205,12 +205,7 @@ public class HackerNewsClient implements ItemManager, UserManager {
 
     @Override
     public Item[] getStories(String filter, @CacheMode int cacheMode) {
-        try {
-            return getStoriesObservable(filter, cacheMode).blockingFirst();
-        } catch (Exception e) {
-            android.util.Log.e("HackerNewsClient", "Error fetching stories synchronously", e);
-            return new Item[0];
-        }
+        return getStoriesObservable(filter, cacheMode).blockingFirst();
     }
 
     @Override

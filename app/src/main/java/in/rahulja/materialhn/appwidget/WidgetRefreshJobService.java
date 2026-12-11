@@ -23,11 +23,10 @@ public class WidgetRefreshJobService extends JobService {
   @Override
   public boolean onStartJob(JobParameters jobParameters) {
     new Thread(
-            () -> {
-              new WidgetHelper(this).refresh(jobParameters.getJobId());
-              jobFinished(
-                  jobParameters, false); // if we're able to start job means we have network conn
-            })
+            () ->
+                WidgetProvider.runSafely(
+                    () -> new WidgetHelper(this).refresh(jobParameters.getJobId()),
+                    () -> jobFinished(jobParameters, false)))
         .start();
     return true;
   }

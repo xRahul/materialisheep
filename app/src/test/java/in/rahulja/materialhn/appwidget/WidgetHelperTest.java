@@ -18,6 +18,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -109,6 +110,45 @@ public class WidgetHelperTest {
 
         widgetHelper.refresh(appWidgetId);
 
+        Intent queryIntent = new Intent(Intent.ACTION_VIEW);
+        queryIntent.setPackage(context.getPackageName());
+        PendingIntent pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                0,
+                queryIntent,
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_MUTABLE);
+        assertNotNull("PendingIntent template should be registered", pendingIntent);
+        assertFalse("PendingIntent should be mutable to allow fill-in intents", pendingIntent.isImmutable());
+
+        int flags = shadowOf(pendingIntent).getFlags();
+        assertTrue("PendingIntent should have FLAG_MUTABLE", (flags & PendingIntent.FLAG_MUTABLE) != 0);
+        assertTrue("PendingIntent should have FLAG_UPDATE_CURRENT", (flags & PendingIntent.FLAG_UPDATE_CURRENT) != 0);
+    }
+
+    @Test
+    public void widgetFeedFailure_showsConnectionError() {
+        ShadowAppWidgetManager shadowManager = shadowOf(appWidgetManager);
+        int appWidgetId = shadowManager.createWidget(WidgetProvider.class, R.layout.appwidget);
+
+        when(itemManager.getStories(any(), anyInt())).thenThrow(new RuntimeException("offline"));
+
+        // Must not throw
+        widgetHelper.refresh(appWidgetId);
+
+        View widgetView = shadowManager.getViewFor(appWidgetId);
+        assertNotNull("Widget view should not be null", widgetView);
+
+        ListView listView = widgetView.findViewById(android.R.id.list);
+        assertNotNull("ListView should be present", listView);
+
+        View emptyView = listView.getEmptyView();
+        assertNotNull("ListView should have an empty view set", emptyView);
+        assertEquals(R.id.empty, emptyView.getId());
+        assertEquals(context.getString(R.string.connection_error),
+                ((TextView) emptyView).getText().toString());
+
+        // Refresh PendingIntent template still registered
         Intent queryIntent = new Intent(Intent.ACTION_VIEW);
         queryIntent.setPackage(context.getPackageName());
         PendingIntent pendingIntent =

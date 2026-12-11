@@ -43,26 +43,27 @@ public class WidgetProvider extends AppWidgetProvider {
       }
       final PendingResult pendingResult = goAsync();
       new Thread(
-              () -> {
-                new WidgetHelper(context).refresh(appWidgetId);
-                pendingResult.finish();
-              })
+              () ->
+                  runSafely(
+                      () -> new WidgetHelper(context).refresh(appWidgetId), pendingResult::finish))
           .start();
     } else if (TextUtils.equals(intent.getAction(), AppWidgetManager.ACTION_APPWIDGET_UPDATE)) {
       int[] appWidgetIds = intent.getIntArrayExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS);
       if (appWidgetIds != null) {
         final PendingResult pendingResult = goAsync();
         new Thread(
-                () -> {
-                  WidgetHelper widgetHelper = new WidgetHelper(context);
-                  for (int appWidgetId : appWidgetIds) {
-                    // ACTION_APPWIDGET_UPDATE is a system broadcast; configure all widgets
-                    // in the list. The ownership check is only needed for the spoofable
-                    // ACTION_REFRESH_WIDGET custom action.
-                    widgetHelper.configure(appWidgetId);
-                  }
-                  pendingResult.finish();
-                })
+                () ->
+                    runSafely(
+                        () -> {
+                          WidgetHelper widgetHelper = new WidgetHelper(context);
+                          for (int appWidgetId : appWidgetIds) {
+                            // ACTION_APPWIDGET_UPDATE is a system broadcast; configure all
+                            // widgets in the list. The ownership check is only needed for the
+                            // spoofable ACTION_REFRESH_WIDGET custom action.
+                            widgetHelper.configure(appWidgetId);
+                          }
+                        },
+                        pendingResult::finish))
             .start();
       }
     } else {
@@ -88,17 +89,34 @@ public class WidgetProvider extends AppWidgetProvider {
     return false;
   }
 
+  /**
+   * Runs {@code work}, logs a {@link RuntimeException} once, and always runs {@code completion}
+   * exactly once so async widget workers ({@code PendingResult.finish()} / {@code jobFinished})
+   * never wedge on a failure.
+   */
+  static void runSafely(Runnable work, Runnable completion) {
+    try {
+      work.run();
+    } catch (RuntimeException e) {
+      android.util.Log.e("WidgetProvider", "Widget work failed", e);
+    } finally {
+      completion.run();
+    }
+  }
+
   @Override
   public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
     final PendingResult pendingResult = goAsync();
     new Thread(
-            () -> {
-              WidgetHelper widgetHelper = new WidgetHelper(context);
-              for (int appWidgetId : appWidgetIds) {
-                widgetHelper.update(appWidgetId);
-              }
-              pendingResult.finish();
-            })
+            () ->
+                runSafely(
+                    () -> {
+                      WidgetHelper widgetHelper = new WidgetHelper(context);
+                      for (int appWidgetId : appWidgetIds) {
+                        widgetHelper.update(appWidgetId);
+                      }
+                    },
+                    pendingResult::finish))
         .start();
   }
 
