@@ -586,6 +586,7 @@ public class WebFragmentTest {
 
         WebFragment restored = recreateFromSavedState(savedState);
         clearInvocations(mockReadabilityClient);
+        restored.mContent = sentinel;
         restored.load();
 
         assertEquals("hn text from item", restored.mContent);

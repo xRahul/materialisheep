@@ -1,6 +1,7 @@
 package in.rahulja.materialhn.data;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -81,8 +82,7 @@ public class AlgoliaClientErrorTest {
 
         assertTrue("message must mention empty body, was: " + thrown.getMessage(),
                 thrown.getMessage() != null && thrown.getMessage().contains("empty body"));
-        assertTrue("message must not misreport HTTP status, was: " + thrown.getMessage(),
-                thrown.getMessage() == null || !thrown.getMessage().contains("HTTP 200"));
+        assertFalse(thrown.getMessage().contains("HTTP 200"));
     }
 
     @Test
