@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import android.app.Activity;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -184,6 +185,23 @@ public class MaterialWebViewLoadTest {
         "a failed page must not replace the error panel",
         INVISIBLE,
         webView.getVisibility());
+  }
+
+  @Test
+  public void testMainFrameHttpErrorClearsPendingLoad() {
+    MaterialWebView webView = createWebView();
+    webView.reloadUrl("https://a.com/three");
+    assertTrue("a fresh load hides back navigation until it commits",
+        webView.mClearHistoryOnCommit);
+    assertEquals("https://a.com/three", webView.mPendingUrl);
+
+    WebResourceResponse response = mock(WebResourceResponse.class);
+    when(response.getStatusCode()).thenReturn(500);
+    clientOf(webView).onReceivedHttpError(webView, request("https://a.com/three", "GET"), response);
+
+    assertFalse("an HTTP-error load must not keep back navigation disabled",
+        webView.mClearHistoryOnCommit);
+    assertNull("an HTTP-error load must not reveal itself on a late finish", webView.mPendingUrl);
   }
 
   private android.webkit.WebResourceError error() {

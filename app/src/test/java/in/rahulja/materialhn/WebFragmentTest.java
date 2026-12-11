@@ -2,10 +2,17 @@ package in.rahulja.materialhn;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +25,7 @@ import android.view.ViewGroup;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
 import java.io.File;
@@ -31,13 +39,16 @@ import androidx.test.core.app.ApplicationProvider;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import in.rahulja.materialhn.data.FileDownloader;
+import in.rahulja.materialhn.data.Item;
 import in.rahulja.materialhn.data.ItemManager;
 import in.rahulja.materialhn.data.ReadabilityClient;
+import in.rahulja.materialhn.data.ResponseListener;
 import in.rahulja.materialhn.data.WebItem;
 import in.rahulja.materialhn.widget.PopupMenu;
 
@@ -474,6 +485,153 @@ public class WebFragmentTest {
                 "an article without a URL must show the panel, not a blank tab",
                 View.VISIBLE,
                 fragment.getView().findViewById(R.id.web_error).getVisibility());
+    }
+
+    @Test
+    public void nullItemRestoration_showsErrorWithoutNPE() {
+        Bundle args = new Bundle();
+        WebFragment fragment = new WebFragment();
+        fragment.setArguments(args);
+
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class)
+                .create()
+                .start()
+                .resume()
+                .get();
+        activity.getSupportFragmentManager().beginTransaction()
+                .add(android.R.id.content, fragment)
+                .commitNow();
+
+        fragment.load();
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(View.GONE, fragment.mWebView.getVisibility());
+    }
+
+    @Test
+    public void itemFetchNullAndError_showRetryPanel() {
+        WebFragment fragment = attachHackerNewsFragment();
+        fragment.load();
+
+        lastItemListener().onResponse(null);
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(View.GONE, fragment.mWebView.getVisibility());
+
+        fragment.load();
+        lastItemListener().onError("boom");
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(View.GONE, fragment.mWebView.getVisibility());
+    }
+
+    @Test
+    public void itemFetchRetry_rerequestsAndLoadsContent() {
+        WebFragment fragment = attachHackerNewsFragment();
+        fragment.load();
+        ResponseListener<Item> firstListener = lastItemListener();
+        clearInvocations(mockItemManager);
+
+        firstListener.onError("boom");
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+
+        fragment.getView().findViewById(R.id.web_error_retry).performClick();
+
+        verify(mockItemManager, times(1)).getItem(eq("1"), anyInt(), any());
+        Item textItem = mock(Item.class);
+        when(textItem.getText()).thenReturn("hello article");
+        when(textItem.getId()).thenReturn("1");
+        lastItemListener().onResponse(textItem);
+
+        assertEquals(View.GONE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL loaded =
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadDataWithBaseURL();
+        assertNotNull("retry must load the fetched article HTML", loaded);
+        assertTrue(loaded.data.contains("hello article"));
+    }
+
+    @Test
+    public void mainFrameHttpError_showsPanel() {
+        WebFragment fragment = attachFragment();
+        WebViewClient client =
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+
+        client.onReceivedHttpError(
+                fragment.mWebView, request("https://example.com", true), httpErrorResponse(404));
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(View.GONE, fragment.mWebView.getVisibility());
+    }
+
+    @Test
+    public void httpErrorThenCommit_staysOnPanel() {
+        WebFragment fragment = attachFragment();
+        WebViewClient client =
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+        client.onReceivedHttpError(
+                fragment.mWebView, request("https://example.com", true), httpErrorResponse(500));
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+
+        client.onPageCommitVisible(fragment.mWebView, "https://example.com");
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(View.GONE, fragment.mWebView.getVisibility());
+    }
+
+    @Test
+    public void subresourceHttpError_doesNotReplaceArticle() {
+        WebFragment fragment = attachFragment();
+        WebViewClient client =
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+        String loadedBefore =
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl();
+
+        client.onReceivedHttpError(
+                fragment.mWebView,
+                request("https://example.com/ad.js", false),
+                httpErrorResponse(500));
+
+        assertEquals(View.GONE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(
+                loadedBefore,
+                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl());
+    }
+
+    private WebFragment attachHackerNewsFragment() {
+        Bundle args = new Bundle();
+        WebItem item = mock(WebItem.class);
+        when(item.getUrl()).thenReturn("https://news.ycombinator.com/item?id=1");
+        when(item.getId()).thenReturn("1");
+        args.putParcelable(WebFragment.EXTRA_ITEM, item);
+
+        WebFragment fragment = new WebFragment();
+        fragment.setArguments(args);
+
+        FragmentActivity activity = Robolectric.buildActivity(FragmentActivity.class)
+                .create()
+                .start()
+                .resume()
+                .get();
+        activity.getSupportFragmentManager().beginTransaction()
+                .add(android.R.id.content, fragment)
+                .commitNow();
+        return fragment;
+    }
+
+    @SuppressWarnings("unchecked")
+    private ResponseListener<Item> lastItemListener() {
+        ArgumentCaptor<ResponseListener<Item>> captor =
+                ArgumentCaptor.forClass(ResponseListener.class);
+        verify(mockItemManager, atLeastOnce())
+                .getItem(eq("1"), anyInt(), captor.capture());
+        java.util.List<ResponseListener<Item>> values = captor.getAllValues();
+        return values.get(values.size() - 1);
+    }
+
+    private WebResourceResponse httpErrorResponse(int statusCode) {
+        WebResourceResponse response = mock(WebResourceResponse.class);
+        when(response.getStatusCode()).thenReturn(statusCode);
+        return response;
     }
 
     private WebResourceError abortedError() {

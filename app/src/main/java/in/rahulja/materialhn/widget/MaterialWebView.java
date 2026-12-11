@@ -278,6 +278,28 @@ public class MaterialWebView extends android.webkit.WebView {
       }
     }
 
+    @Override
+    public void onReceivedHttpError(
+        android.webkit.WebView view,
+        WebResourceRequest request,
+        WebResourceResponse errorResponse) {
+      if (request.isForMainFrame()
+          && errorResponse != null
+          && errorResponse.getStatusCode() >= 400
+          && view instanceof MaterialWebView) {
+        // Mirror onReceivedError: a load that never commits must not keep back
+        // navigation disabled, and its late finish must not reveal the page.
+        MaterialWebView webView = (MaterialWebView) view;
+        webView.mClearHistoryOnCommit = false;
+        webView.mPendingUrl = null;
+      }
+      if (mClient != null) {
+        mClient.onReceivedHttpError(view, request, errorResponse);
+      } else {
+        super.onReceivedHttpError(view, request, errorResponse);
+      }
+    }
+
     @SuppressWarnings("deprecation")
     @Override
     public void onReceivedError(
