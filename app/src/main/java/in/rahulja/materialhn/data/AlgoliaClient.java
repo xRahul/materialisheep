@@ -29,6 +29,7 @@ import in.rahulja.materialhn.ActivityModule;
 import in.rahulja.materialhn.DataModule;
 import in.rahulja.materialhn.annotation.Synthetic;
 import retrofit2.Call;
+import retrofit2.Response;
 import retrofit2.http.GET;
 import retrofit2.http.Header;
 import retrofit2.http.Query;
@@ -106,12 +107,16 @@ public class AlgoliaClient implements ItemManager {
      */
     @Override
     public Item[] getStories(String filter, @CacheMode int cacheMode) {
+        Response<AlgoliaHits> response;
         try {
-            return toItems(search(filter).execute().body());
+            response = search(filter).execute();
         } catch (IOException e) {
-            android.util.Log.e("AlgoliaClient", "Error fetching stories synchronously", e);
-            return new Item[0];
+            throw new IllegalStateException("Failed to fetch stories", e);
         }
+        if (!response.isSuccessful() || response.body() == null) {
+            throw new IllegalStateException("Failed to fetch stories: HTTP " + response.code());
+        }
+        return toItems(response.body());
     }
 
     @Override

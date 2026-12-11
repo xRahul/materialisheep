@@ -108,7 +108,9 @@ public interface ItemManager {
      *
      * @param filter    the filter to apply to the stories
      * @param cacheMode the cache mode to use
-     * @return an array of stories
+     * @return an array of stories; an empty array means a successful fetch with no stories
+     * @throws RuntimeException if the stories could not be fetched; the underlying failure
+     *                          is preserved as the cause and is never reported as an empty success
      */
     @WorkerThread
     Item[] getStories(String filter, @CacheMode int cacheMode);

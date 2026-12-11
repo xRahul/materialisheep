@@ -214,7 +214,14 @@ public class WidgetHelper {
       hotThreshold = AppUtils.HOT_THRESHOLD_NORMAL;
     }
 
-    Item[] items = itemManager.getStories(filter, ItemManager.MODE_NETWORK);
+    Item[] items;
+    boolean feedFailed = false;
+    try {
+      items = itemManager.getStories(filter, ItemManager.MODE_NETWORK);
+    } catch (RuntimeException e) {
+      feedFailed = true;
+      items = null;
+    }
     int count = items != null ? Math.min(items.length, MAX_ITEMS) : 0;
 
     RemoteViews.RemoteCollectionItems.Builder itemsBuilder =
@@ -260,7 +267,9 @@ public class WidgetHelper {
     remoteViews.setEmptyView(android.R.id.list, R.id.empty);
     // Update empty view text based on whether items were found
     String emptyText;
-    if (count == 0) {
+    if (feedFailed) {
+      emptyText = mContext.getString(R.string.connection_error);
+    } else if (count == 0) {
       emptyText = mContext.getString(R.string.no_stories_widget);
     } else {
       emptyText = mContext.getString(R.string.loading_text);
