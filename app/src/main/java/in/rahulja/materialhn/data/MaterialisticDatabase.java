@@ -34,7 +34,7 @@ import java.util.List;
         MaterialisticDatabase.ReadStory.class,
         MaterialisticDatabase.Readable.class,
         MaterialisticDatabase.SyncQueueEntry.class
-}, version = 6, exportSchema = true)
+}, version = 7, exportSchema = true)
 /**
  * A Room database for storing saved stories, read stories, and readable
  * content.
@@ -96,6 +96,35 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
                 database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_readable_itemid ON readable(itemid)");
                 database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_saved_itemid ON saved(itemid)");
                 database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_sync_queue_itemid ON sync_queue(itemid)");
+            }
+        }, new Migration(6, 7) {
+            @Override
+            public void migrate(@NonNull SupportSQLiteDatabase database) {
+                database.execSQL("DELETE FROM `saved` WHERE `_id` NOT IN (SELECT MIN(`_id`) FROM `saved` GROUP BY `itemid`)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_saved_itemid` ON `saved` (`itemid`)");
+                database.execSQL("DELETE FROM `sync_queue` WHERE `_id` NOT IN (SELECT MIN(`_id`) FROM `sync_queue` GROUP BY `itemid`)");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sync_queue_itemid` ON `sync_queue` (`itemid`)");
+                database.execSQL("DELETE FROM `read` WHERE `_id` NOT IN (SELECT MIN(`_id`) FROM `read` GROUP BY `itemid`)");
+                database.execSQL("DROP INDEX IF EXISTS `index_read_itemid`");
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_read_itemid` ON `read` (`itemid`)");
+                String storedName = null;
+                try (Cursor cursor = database.query("SELECT name FROM sqlite_master WHERE type='table' AND lower(name)='readable'")) {
+                    if (cursor.moveToFirst()) {
+                        storedName = cursor.getString(0);
+                    }
+                }
+                if (storedName != null) {
+                    if (!storedName.equals("readable")) {
+                        // SQLite rejects case-only rename ("already another table ... readable"); go via temp name.
+                        database.execSQL("ALTER TABLE `" + storedName + "` RENAME TO `readable_v6_migration_tmp`");
+                        database.execSQL("ALTER TABLE `readable_v6_migration_tmp` RENAME TO `readable`");
+                    }
+                    // v4.7.0 (7d75...) DBs have no index_readable_itemid and may hold dup rows;
+                    // dedupe before creating the unique index Room validation expects.
+                    database.execSQL("DELETE FROM `readable` WHERE `_id` NOT IN (SELECT MIN(`_id`) FROM `readable` GROUP BY `itemid`)");
+                    database.execSQL("DROP INDEX IF EXISTS `index_readable_itemid`");
+                    database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_readable_itemid` ON `readable` (`itemid`)");
+                }
             }
         });
     }
