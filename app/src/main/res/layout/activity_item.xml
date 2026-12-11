@@ -77,4 +77,19 @@
         android:layout_gravity="center_horizontal|bottom"
         tools:ignore="RtlHardcoded"/>
 
+    <include
+        layout="@layout/empty_list"
+        android:id="@+id/item_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_vertical"
+        android:visibility="gone" />
+
+    <ProgressBar
+        android:id="@+id/item_loading_progress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:visibility="gone" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -121,6 +121,8 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
     private ViewPager2 mViewPager;
     private TabLayoutMediator mTabLayoutMediator;
     private ViewPager2.OnPageChangeCallback mPageChangeCallback;
+    private View mItemError;
+    private View mItemLoadingProgress;
     @Synthetic
     boolean mFullscreen;
     private FullscreenViewModel mFullscreenViewModel;
@@ -197,6 +199,12 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
         mAppBar = findViewById(R.id.appbar);
         mTabLayout = findViewById(R.id.tab_layout);
         mViewPager = findViewById(R.id.view_pager);
+        mItemError = findViewById(R.id.item_error);
+        mItemLoadingProgress = findViewById(R.id.item_loading_progress);
+        View retryButton = findViewById(R.id.button_retry);
+        if (retryButton != null) {
+            retryButton.setOnClickListener(v -> loadItem());
+        }
         AppUtils.toggleFab(mNavButton, false);
         AppUtils.toggleFab(mReplyButton, false);
         final Intent intent = getIntent();
@@ -210,7 +218,11 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
             setFullscreen();
         });
         if (savedInstanceState != null) {
-            mItem = BundleCompat.getParcelable(savedInstanceState, STATE_ITEM, WebItem.class);
+            try {
+                mItem = BundleCompat.getParcelable(savedInstanceState, STATE_ITEM, WebItem.class);
+            } catch (RuntimeException e) {
+                mItem = null;
+            }
             mItemId = savedInstanceState.getString(STATE_ITEM_ID);
             mFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN);
             mFullscreenViewModel.setFullscreen(mFullscreen);
@@ -218,8 +230,14 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
             if (Intent.ACTION_VIEW.equalsIgnoreCase(intent.getAction())) {
                 mItemId = AppUtils.getDataUriId(intent, PARAM_ID);
             } else if (intent.hasExtra(EXTRA_ITEM)) {
-                mItem = IntentCompat.getParcelableExtra(intent, EXTRA_ITEM, WebItem.class);
-                mItemId = mItem.getId();
+                try {
+                    mItem = IntentCompat.getParcelableExtra(intent, EXTRA_ITEM, WebItem.class);
+                } catch (RuntimeException e) {
+                    mItem = null;
+                }
+                if (mItem != null) {
+                    mItemId = mItem.getId();
+                }
             }
         }
 
@@ -228,9 +246,7 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
             bindData(mItem);
     } else if (!TextUtils.isEmpty(mItemId)) {
       androidx.core.view.ViewCompat.setTransitionName(findViewById(R.id.header_card_view), "story_" + mItemId);
-      AppUtils.addDisposable(mDisposables, mItemManager.getItem(mItemId,
-              getIntent().getIntExtra(EXTRA_CACHE_MODE, ItemManager.MODE_DEFAULT),
-              new ItemResponseListener(this)));
+      loadItem();
     } else {
       // No item id and no item payload: nothing to show.
       finish();
@@ -274,8 +290,15 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
      */
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        menu.findItem(R.id.menu_share).setVisible(mItem != null);
-        return mItem != null;
+        MenuItem share = menu.findItem(R.id.menu_share);
+        if (share != null) {
+            share.setVisible(mItem != null);
+        }
+        MenuItem external = menu.findItem(R.id.menu_external);
+        if (external != null) {
+            external.setVisible(mItem != null);
+        }
+        return true;
     }
 
     /**
@@ -292,12 +315,18 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
             return true;
         }
         if (item.getItemId() == R.id.menu_external) {
+            if (mItem == null) {
+                return true;
+            }
             View anchor = findViewById(R.id.menu_external);
             AppUtils.openExternal(this, mPopupMenu, anchor == null ? findViewById(R.id.toolbar) : anchor, mItem,
                     mCustomTabsDelegate.getSession());
             return true;
         }
         if (item.getItemId() == R.id.menu_share) {
+            if (mItem == null) {
+                return true;
+            }
             View anchor = findViewById(R.id.menu_share);
             AppUtils.share(this, mPopupMenu, anchor == null ? findViewById(R.id.toolbar) : anchor, mItem);
             return true;
@@ -437,9 +466,55 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
         mBackPressedCallback.setEnabled(mFullscreen);
     }
 
+    private void loadItem() {
+        if (mItemLoadingProgress != null) {
+            mItemLoadingProgress.setVisibility(View.VISIBLE);
+        }
+        if (mItemError != null) {
+            mItemError.setVisibility(View.GONE);
+        }
+        if (mViewPager != null) {
+            mViewPager.setVisibility(View.GONE);
+        }
+        if (TextUtils.isEmpty(mItemId) || mItemManager == null) {
+            showItemError();
+            return;
+        }
+        AppUtils.addDisposable(mDisposables, mItemManager.getItem(mItemId,
+                getIntent().getIntExtra(EXTRA_CACHE_MODE, ItemManager.MODE_DEFAULT),
+                new ItemResponseListener(this)));
+    }
+
+    private void showItemError() {
+        if (mItemLoadingProgress != null) {
+            mItemLoadingProgress.setVisibility(View.GONE);
+        }
+        if (mItemError != null) {
+            mItemError.setVisibility(View.VISIBLE);
+        }
+        if (mViewPager != null) {
+            mViewPager.setVisibility(View.GONE);
+        }
+        supportInvalidateOptionsMenu();
+    }
+
     @Synthetic
     void onItemLoaded(@Nullable Item response) {
+        if (response == null) {
+            mItem = null;
+            showItemError();
+            return;
+        }
         mItem = response;
+        if (mItemLoadingProgress != null) {
+            mItemLoadingProgress.setVisibility(View.GONE);
+        }
+        if (mItemError != null) {
+            mItemError.setVisibility(View.GONE);
+        }
+        if (mViewPager != null) {
+            mViewPager.setVisibility(View.VISIBLE);
+        }
         supportInvalidateOptionsMenu();
         bindData(mItem);
     }
@@ -488,6 +563,9 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
             if (BuildConfig.DEBUG) {
                 android.util.Log.w("ItemActivity", "bindData: story is null");
             }
+            return;
+        }
+        if (mAdapter != null) {
             return;
         }
         if (BuildConfig.DEBUG) {
@@ -739,7 +817,10 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
 
         @Override
         public void onError(String errorMessage) {
-            // do nothing
+            ItemActivity activity = mItemActivity.get();
+            if (activity != null && !activity.isDestroyed()) {
+                activity.showItemError();
+            }
         }
     }
 
