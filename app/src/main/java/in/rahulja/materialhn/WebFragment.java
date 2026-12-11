@@ -66,7 +66,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   private static final String STATE_EMPTY = "state:empty";
   private static final String STATE_READABILITY = "state:readability";
   private static final String STATE_FULLSCREEN = "state:fullscreen";
-  private static final String STATE_CONTENT = "state:content";
   private static final int DEFAULT_PROGRESS = 20;
   public static final String PDF_LOADER_URL = "file:///android_asset/pdf/index.html";
   private static final String PDF_MIME_TYPE = "application/pdf";
@@ -125,7 +124,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     super.onCreate(savedInstanceState);
     if (savedInstanceState != null) {
       mFullscreen = savedInstanceState.getBoolean(STATE_FULLSCREEN, false);
-      mContent = savedInstanceState.getString(STATE_CONTENT);
       mEmpty = savedInstanceState.getBoolean(STATE_EMPTY, false);
       mReadability = savedInstanceState.getBoolean(STATE_READABILITY, false);
       mItem = BundleCompat.getParcelable(savedInstanceState, EXTRA_ITEM, WebItem.class);
@@ -268,7 +266,6 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   public void onSaveInstanceState(Bundle outState) {
     super.onSaveInstanceState(outState);
     outState.putBoolean(STATE_FULLSCREEN, mFullscreen);
-    outState.putString(STATE_CONTENT, mContent);
     outState.putParcelable(EXTRA_ITEM, mItem);
     outState.putBoolean(STATE_EMPTY, mEmpty);
     outState.putBoolean(STATE_READABILITY, mReadability);

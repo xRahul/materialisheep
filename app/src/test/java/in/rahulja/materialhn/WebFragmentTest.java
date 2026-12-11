@@ -3,6 +3,7 @@ package in.rahulja.materialhn;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -41,6 +42,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.robolectric.Robolectric;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -509,6 +511,87 @@ public class WebFragmentTest {
     }
 
     @Test
+    public void savedState_doesNotContainReaderHtml() {
+        WebFragment fragment = attachFragment();
+        String sentinel = "READER_HTML_SENTINEL_" + "x".repeat(100_000);
+        fragment.mContent = sentinel;
+
+        Bundle outState = new Bundle();
+        fragment.onSaveInstanceState(outState);
+
+        assertNull(outState.getString("state:content"));
+        assertBundleDoesNotContain(outState, sentinel);
+    }
+
+    @Test
+    public void restoredReader_reparses() {
+        PreferenceManager.getDefaultSharedPreferences(
+                        ApplicationProvider.getApplicationContext())
+                .edit()
+                .putString(
+                        ApplicationProvider.getApplicationContext()
+                                .getString(R.string.pref_story_display),
+                        ApplicationProvider.getApplicationContext()
+                                .getString(R.string.pref_story_display_value_readability))
+                .commit();
+
+        Bundle args = new Bundle();
+        WebItem item = mock(WebItem.class);
+        when(item.getUrl()).thenReturn("https://example.com");
+        when(item.getId()).thenReturn("1");
+        args.putParcelable(WebFragment.EXTRA_ITEM, item);
+        WebFragment fragment = new WebFragment();
+        fragment.setArguments(args);
+        ActivityController<FragmentActivity> controller = attachWithController(fragment);
+
+        String sentinel = "READER_HTML_SENTINEL_" + "x".repeat(100_000);
+        fragment.mContent = sentinel;
+
+        Bundle explicitState = new Bundle();
+        fragment.onSaveInstanceState(explicitState);
+        assertBundleDoesNotContain(explicitState, sentinel);
+
+        Bundle savedState = new Bundle();
+        controller.saveInstanceState(savedState);
+        controller.pause().stop().destroy();
+
+        WebFragment restored = recreateFromSavedState(savedState);
+        clearInvocations(mockReadabilityClient);
+        restored.load();
+
+        verify(mockReadabilityClient, times(1))
+                .parse(eq("1"), eq("https://example.com"), any());
+    }
+
+    @Test
+    public void restoredHnText_rebindsFromItem() {
+        Bundle args = new Bundle();
+        Item item = mock(Item.class);
+        when(item.getUrl()).thenReturn("https://news.ycombinator.com/item?id=1");
+        when(item.getId()).thenReturn("1");
+        when(item.getText()).thenReturn("hn text from item");
+        args.putParcelable(WebFragment.EXTRA_ITEM, item);
+        WebFragment fragment = new WebFragment();
+        fragment.setArguments(args);
+        ActivityController<FragmentActivity> controller = attachWithController(fragment);
+
+        Bundle savedState = new Bundle();
+        controller.saveInstanceState(savedState);
+        controller.pause().stop().destroy();
+
+        WebFragment restored = recreateFromSavedState(savedState);
+        clearInvocations(mockReadabilityClient);
+        restored.load();
+
+        assertEquals("hn text from item", restored.mContent);
+        verify(mockReadabilityClient, never()).parse(any(), any(), any());
+        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL loaded =
+                org.robolectric.Shadows.shadowOf(restored.mWebView).getLastLoadDataWithBaseURL();
+        assertNotNull("HN text must load from the parceled item", loaded);
+        assertTrue(loaded.data.contains("hn text from item"));
+    }
+
+    @Test
     public void itemFetchNullAndError_showRetryPanel() {
         WebFragment fragment = attachHackerNewsFragment();
         fragment.load();
@@ -653,6 +736,33 @@ public class WebFragmentTest {
         when(request.getUrl()).thenReturn(Uri.parse(url));
         when(request.isForMainFrame()).thenReturn(mainFrame);
         return request;
+    }
+
+    private ActivityController<FragmentActivity> attachWithController(WebFragment fragment) {
+        ActivityController<FragmentActivity> controller =
+                Robolectric.buildActivity(FragmentActivity.class).create().start().resume();
+        controller.get().getSupportFragmentManager().beginTransaction()
+                .add(android.R.id.content, fragment, "web")
+                .commitNow();
+        return controller;
+    }
+
+    private WebFragment recreateFromSavedState(Bundle savedState) {
+        ActivityController<FragmentActivity> controller =
+                Robolectric.buildActivity(FragmentActivity.class).create(savedState).start().resume();
+        Fragment restored =
+                controller.get().getSupportFragmentManager().findFragmentByTag("web");
+        assertNotNull("fragment must be restored from saved state", restored);
+        return (WebFragment) restored;
+    }
+
+    private void assertBundleDoesNotContain(Bundle bundle, String sentinel) {
+        assertFalse(bundle.containsKey("state:content"));
+        for (String key : bundle.keySet()) {
+            assertFalse(
+                    "saved state key " + key + " must not contain reader HTML",
+                    String.valueOf(bundle.get(key)).contains(sentinel));
+        }
     }
 
     private WebFragment attachFragment() {
