@@ -113,10 +113,17 @@ public abstract class MaterialisticDatabase extends RoomDatabase {
                         storedName = cursor.getString(0);
                     }
                 }
-                if (storedName != null && !storedName.equals("readable")) {
-                    // SQLite rejects case-only rename ("already another table ... readable"); go via temp name.
-                    database.execSQL("ALTER TABLE `" + storedName + "` RENAME TO `readable_v6_migration_tmp`");
-                    database.execSQL("ALTER TABLE `readable_v6_migration_tmp` RENAME TO `readable`");
+                if (storedName != null) {
+                    if (!storedName.equals("readable")) {
+                        // SQLite rejects case-only rename ("already another table ... readable"); go via temp name.
+                        database.execSQL("ALTER TABLE `" + storedName + "` RENAME TO `readable_v6_migration_tmp`");
+                        database.execSQL("ALTER TABLE `readable_v6_migration_tmp` RENAME TO `readable`");
+                    }
+                    // v4.7.0 (7d75...) DBs have no index_readable_itemid and may hold dup rows;
+                    // dedupe before creating the unique index Room validation expects.
+                    database.execSQL("DELETE FROM `readable` WHERE `_id` NOT IN (SELECT MIN(`_id`) FROM `readable` GROUP BY `itemid`)");
+                    database.execSQL("DROP INDEX IF EXISTS `index_readable_itemid`");
+                    database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_readable_itemid` ON `readable` (`itemid`)");
                 }
             }
         });

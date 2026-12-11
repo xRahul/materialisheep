@@ -12,6 +12,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.robolectric.RobolectricTestRunner;
 
+import java.io.File;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
@@ -113,16 +114,16 @@ public class MigrationTest {
             db.execSQL("DROP TABLE IF EXISTS `read`");
             db.execSQL("DROP TABLE IF EXISTS `readable`");
 
-            // Old v6 variant (identityHash 7d75a7ba...): table named `Readable`,
-            // non-unique read index, no saved/sync_queue indexes, duplicate rows.
+            // Old v6 variant (identityHash 7d75a7ba...): table named `Readable` with NO
+            // index_readable_itemid (v4.7.0 entity had no indices), non-unique read index,
+            // no saved/sync_queue indexes, duplicate rows in every table.
             db.execSQL("CREATE TABLE `Readable` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `content` TEXT)");
-            db.execSQL("CREATE UNIQUE INDEX `index_readable_itemid` ON `Readable` (`itemid`)");
             db.execSQL("CREATE TABLE `read` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
             db.execSQL("CREATE INDEX `index_read_itemid` ON `read` (`itemid`)");
             db.execSQL("CREATE TABLE `saved` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `url` TEXT, `title` TEXT, `time` TEXT)");
             db.execSQL("CREATE TABLE `sync_queue` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
 
-            db.execSQL("INSERT INTO `Readable` (`_id`, `itemid`, `content`) VALUES (40, 'a', 'ca'), (41, 'b', 'cb')");
+            db.execSQL("INSERT INTO `Readable` (`_id`, `itemid`, `content`) VALUES (40, 'a', 'ca'), (41, 'b', 'cb'), (42, 'a', 'ca-duplicate')");
             db.execSQL("INSERT INTO `read` (`_id`, `itemid`) VALUES (20, 'x'), (21, 'x'), (22, 'y')");
             db.execSQL("INSERT INTO `saved` (`_id`, `itemid`, `url`, `title`, `time`) VALUES "
                     + "(10, 's1', 'u1', 't1', '1'), (11, 's1', 'u2', 't2', '2'), (12, 's2', 'u3', 't3', '3')");
@@ -143,8 +144,10 @@ public class MigrationTest {
             assertUniqueIndex(db, "index_saved_itemid");
             assertUniqueIndex(db, "index_sync_queue_itemid");
             assertUniqueIndex(db, "index_read_itemid");
+            assertUniqueIndex(db, "index_readable_itemid");
 
-            // Table renamed to lowercase, rows preserved
+            // Table renamed to lowercase, dup readable rows deduped keeping MIN(_id)
+            assertEquals(40, queryInt(db, "SELECT `_id` FROM `readable` WHERE `itemid`='a'"));
             assertEquals("readable", queryString(db,
                     "SELECT name FROM sqlite_master WHERE type='table' AND lower(name)='readable'"));
             assertEquals(2, queryInt(db, "SELECT COUNT(*) FROM `readable`"));
@@ -171,9 +174,10 @@ public class MigrationTest {
             db.execSQL("DROP TABLE IF EXISTS `readable`");
 
             // Newer v6 variant (identityHash 5fd8bb51...): lowercase `readable`,
-            // unique indexes already present, no duplicate rows possible.
+            // unique indexes on read/saved/sync_queue already present. `readable` index
+            // omitted here so duplicate readable rows can exist to prove dedupe;
+            // the migration must (re)create it unique either way.
             db.execSQL("CREATE TABLE `readable` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `content` TEXT)");
-            db.execSQL("CREATE UNIQUE INDEX `index_readable_itemid` ON `readable` (`itemid`)");
             db.execSQL("CREATE TABLE `read` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
             db.execSQL("CREATE UNIQUE INDEX `index_read_itemid` ON `read` (`itemid`)");
             db.execSQL("CREATE TABLE `saved` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `url` TEXT, `title` TEXT, `time` TEXT)");
@@ -181,7 +185,7 @@ public class MigrationTest {
             db.execSQL("CREATE TABLE `sync_queue` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
             db.execSQL("CREATE UNIQUE INDEX `index_sync_queue_itemid` ON `sync_queue` (`itemid`)");
 
-            db.execSQL("INSERT INTO `readable` (`_id`, `itemid`, `content`) VALUES (40, 'a', 'ca')");
+            db.execSQL("INSERT INTO `readable` (`_id`, `itemid`, `content`) VALUES (40, 'a', 'ca'), (42, 'a', 'ca-duplicate')");
             db.execSQL("INSERT INTO `read` (`_id`, `itemid`) VALUES (20, 'x')");
             db.execSQL("INSERT INTO `saved` (`_id`, `itemid`, `url`, `title`, `time`) VALUES (10, 's1', 'u1', 't1', '1')");
             db.execSQL("INSERT INTO `sync_queue` (`_id`, `itemid`) VALUES (30, 'q1')");
@@ -195,12 +199,65 @@ public class MigrationTest {
             assertEquals(1, queryInt(db, "SELECT COUNT(*) FROM `read`"));
             assertEquals("readable", queryString(db,
                     "SELECT name FROM sqlite_master WHERE type='table' AND lower(name)='readable'"));
+            assertEquals(1, queryInt(db, "SELECT COUNT(*) FROM `readable`"));
+            assertEquals(40, queryInt(db, "SELECT `_id` FROM `readable` WHERE `itemid`='a'"));
             assertEquals("ca", queryString(db, "SELECT `content` FROM `readable` WHERE `itemid`='a'"));
+            assertUniqueIndex(db, "index_saved_itemid");
+            assertUniqueIndex(db, "index_sync_queue_itemid");
+            assertUniqueIndex(db, "index_read_itemid");
+            assertUniqueIndex(db, "index_readable_itemid");
+        } finally {
+            roomDb.close();
+        }
+    }
+
+    @Test
+    public void testMigration6to7_roomReopenValidatesOldVariant7d75() {
+        Context context = ApplicationProvider.getApplicationContext();
+        File dbFile = new File(context.getCacheDir(), "migration6to7-reopen-test.db");
+        dbFile.delete();
+        android.database.sqlite.SQLiteDatabase rawDb =
+                android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(dbFile, null);
+        try {
+            // Faithful on-device v4.7.0 (7d75...) file: `Readable` table with NO
+            // index_readable_itemid, non-unique read index, no saved/sync_queue indexes,
+            // duplicate rows, room_master_table holding the old identity hash.
+            rawDb.execSQL("CREATE TABLE `Readable` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `content` TEXT)");
+            rawDb.execSQL("CREATE TABLE `read` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
+            rawDb.execSQL("CREATE INDEX `index_read_itemid` ON `read` (`itemid`)");
+            rawDb.execSQL("CREATE TABLE `saved` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT, `url` TEXT, `title` TEXT, `time` TEXT)");
+            rawDb.execSQL("CREATE TABLE `sync_queue` (`_id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `itemid` TEXT)");
+            rawDb.execSQL("INSERT INTO `Readable` (`_id`, `itemid`, `content`) VALUES (40, 'a', 'ca'), (41, 'b', 'cb'), (42, 'a', 'ca-duplicate')");
+            rawDb.execSQL("INSERT INTO `read` (`_id`, `itemid`) VALUES (20, 'x'), (21, 'x'), (22, 'y')");
+            rawDb.execSQL("INSERT INTO `saved` (`_id`, `itemid`, `url`, `title`, `time`) VALUES (10, 's1', 'u1', 't1', '1'), (11, 's1', 'u2', 't2', '2'), (12, 's2', 'u3', 't3', '3')");
+            rawDb.execSQL("INSERT INTO `sync_queue` (`_id`, `itemid`) VALUES (30, 'q1'), (31, 'q1'), (32, 'q2')");
+            rawDb.execSQL("CREATE TABLE IF NOT EXISTS `room_master_table` (`id` INTEGER PRIMARY KEY, `identity_hash` TEXT)");
+            rawDb.execSQL("INSERT OR REPLACE INTO `room_master_table` VALUES (42, '7d75a7bae30a1a387fca088f58a48155')");
+            rawDb.setVersion(6);
+        } finally {
+            rawDb.close();
+        }
+
+        MaterialisticDatabase roomDb = MaterialisticDatabase.setupBuilder(
+                Room.databaseBuilder(context, MaterialisticDatabase.class, dbFile.getAbsolutePath()))
+                .allowMainThreadQueries()
+                .build();
+        try {
+            // Opening triggers Room upgrade 6->7 plus schema validation;
+            // throws IllegalStateException if the migration leaves schema mismatched.
+            SupportSQLiteDatabase db = roomDb.getOpenHelper().getWritableDatabase();
+            assertEquals("readable", queryString(db,
+                    "SELECT name FROM sqlite_master WHERE type='table' AND lower(name)='readable'"));
+            assertEquals(2, queryInt(db, "SELECT COUNT(*) FROM `readable`"));
+            assertEquals(40, queryInt(db, "SELECT `_id` FROM `readable` WHERE `itemid`='a'"));
+            assertEquals(2, queryInt(db, "SELECT COUNT(*) FROM `saved`"));
+            assertUniqueIndex(db, "index_readable_itemid");
             assertUniqueIndex(db, "index_saved_itemid");
             assertUniqueIndex(db, "index_sync_queue_itemid");
             assertUniqueIndex(db, "index_read_itemid");
         } finally {
             roomDb.close();
+            dbFile.delete();
         }
     }
 }
