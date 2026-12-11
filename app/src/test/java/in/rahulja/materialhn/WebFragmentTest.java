@@ -42,9 +42,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.robolectric.Robolectric;
-import org.robolectric.android.controller.ActivityController;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowWebView;
 
 import in.rahulja.materialhn.data.FileDownloader;
 import in.rahulja.materialhn.data.Item;
@@ -223,8 +225,8 @@ public class WebFragmentTest {
     public void testLifecyclePausesAndResumesOwnWebView() {
         WebFragment fragment = attachFragment();
 
-        org.robolectric.shadows.ShadowWebView shadow =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView);
+        ShadowWebView shadow =
+                Shadows.shadowOf(fragment.mWebView);
 
         fragment.onPause();
         org.junit.Assert.assertTrue(
@@ -271,7 +273,7 @@ public class WebFragmentTest {
     public void testMainFrameErrorShowsPanel() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
 
         client.onReceivedError(
                 fragment.mWebView, request("https://example.com", true), webResourceError());
@@ -289,7 +291,7 @@ public class WebFragmentTest {
     public void testSubresourceErrorDoesNotShowPanel() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
 
         client.onReceivedError(
                 fragment.mWebView, request("https://example.com/ad.js", false), webResourceError());
@@ -301,7 +303,7 @@ public class WebFragmentTest {
     public void testRetryHidesPanelAndReloads() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
         client.onReceivedError(
                 fragment.mWebView, request("https://example.com", true), webResourceError());
 
@@ -310,14 +312,14 @@ public class WebFragmentTest {
         assertEquals(View.GONE, fragment.getView().findViewById(R.id.web_error).getVisibility());
         assertEquals(
                 "https://example.com",
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl());
+                Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl());
     }
 
     @Test
     public void testSslErrorIsCancelledAndShown() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
         SslErrorHandler handler = mock(SslErrorHandler.class);
 
         client.onReceivedSslError(
@@ -345,7 +347,7 @@ public class WebFragmentTest {
         WebFragment fragment = attachFragment();
         in.rahulja.materialhn.widget.MaterialWebView old = fragment.mWebView;
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(old).getWebViewClient();
+                Shadows.shadowOf(old).getWebViewClient();
 
         boolean handled =
                 client.onRenderProcessGone(old, mock(android.webkit.RenderProcessGoneDetail.class));
@@ -396,7 +398,7 @@ public class WebFragmentTest {
     public void testAbortedMainFrameErrorDoesNotShowPanel() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
 
         client.onReceivedError(
                 fragment.mWebView,
@@ -411,7 +413,7 @@ public class WebFragmentTest {
     public void testSuccessfulCommitHidesPreviousError() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
         client.onReceivedError(
                 fragment.mWebView, request("https://example.com", true), webResourceError());
         assertEquals(
@@ -430,7 +432,7 @@ public class WebFragmentTest {
         ViewGroup oldParent = (ViewGroup) old.getParent();
         fragment.getView().findViewById(R.id.web_view_container).setId(View.NO_ID);
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(old).getWebViewClient();
+                Shadows.shadowOf(old).getWebViewClient();
 
         boolean handled =
                 client.onRenderProcessGone(old, mock(android.webkit.RenderProcessGoneDetail.class));
@@ -444,7 +446,7 @@ public class WebFragmentTest {
     public void testPdfDownloadUsesClickedUrl() {
         WebFragment fragment = attachFragment();
         android.webkit.DownloadListener listener =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getDownloadListener();
+                Shadows.shadowOf(fragment.mWebView).getDownloadListener();
         org.junit.Assert.assertNotNull("download listener must be installed", listener);
 
         listener.onDownloadStart(
@@ -575,6 +577,9 @@ public class WebFragmentTest {
         fragment.setArguments(args);
         ActivityController<FragmentActivity> controller = attachWithController(fragment);
 
+        String sentinel = "STALE_SENTINEL_CONTENT";
+        fragment.mContent = sentinel;
+
         Bundle savedState = new Bundle();
         controller.saveInstanceState(savedState);
         controller.pause().stop().destroy();
@@ -585,10 +590,11 @@ public class WebFragmentTest {
 
         assertEquals("hn text from item", restored.mContent);
         verify(mockReadabilityClient, never()).parse(any(), any(), any());
-        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL loaded =
-                org.robolectric.Shadows.shadowOf(restored.mWebView).getLastLoadDataWithBaseURL();
+        ShadowWebView.LoadDataWithBaseURL loaded =
+                Shadows.shadowOf(restored.mWebView).getLastLoadDataWithBaseURL();
         assertNotNull("HN text must load from the parceled item", loaded);
         assertTrue(loaded.data.contains("hn text from item"));
+        assertFalse("rebind must ignore stale mContent from before save", loaded.data.contains(sentinel));
     }
 
     @Test
@@ -627,8 +633,8 @@ public class WebFragmentTest {
         lastItemListener().onResponse(textItem);
 
         assertEquals(View.GONE, fragment.getView().findViewById(R.id.web_error).getVisibility());
-        org.robolectric.shadows.ShadowWebView.LoadDataWithBaseURL loaded =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadDataWithBaseURL();
+        ShadowWebView.LoadDataWithBaseURL loaded =
+                Shadows.shadowOf(fragment.mWebView).getLastLoadDataWithBaseURL();
         assertNotNull("retry must load the fetched article HTML", loaded);
         assertTrue(loaded.data.contains("hello article"));
     }
@@ -637,7 +643,7 @@ public class WebFragmentTest {
     public void mainFrameHttpError_showsPanel() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
 
         client.onReceivedHttpError(
                 fragment.mWebView, request("https://example.com", true), httpErrorResponse(404));
@@ -647,10 +653,37 @@ public class WebFragmentTest {
     }
 
     @Test
+    public void mainFrameHttpErrorAfterHttpUpgrade_showsHttpsOnlyMessage() {
+        PreferenceManager.getDefaultSharedPreferences(
+                        ApplicationProvider.getApplicationContext())
+                .edit()
+                .putString(
+                        ApplicationProvider.getApplicationContext()
+                                .getString(R.string.pref_story_display),
+                        ApplicationProvider.getApplicationContext()
+                                .getString(R.string.pref_story_display_value_article))
+                .commit();
+
+        WebFragment fragment = attachFragment("http://example.com");
+        fragment.load();
+        WebViewClient client = Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+
+        client.onReceivedHttpError(
+                fragment.mWebView, request("https://example.com", true), httpErrorResponse(500));
+
+        assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
+        assertEquals(
+                fragment.getString(R.string.web_error_https_only),
+                ((TextView) fragment.getView().findViewById(R.id.web_error_message))
+                        .getText()
+                        .toString());
+    }
+
+    @Test
     public void httpErrorThenCommit_staysOnPanel() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
         client.onReceivedHttpError(
                 fragment.mWebView, request("https://example.com", true), httpErrorResponse(500));
         assertEquals(View.VISIBLE, fragment.getView().findViewById(R.id.web_error).getVisibility());
@@ -665,9 +698,9 @@ public class WebFragmentTest {
     public void subresourceHttpError_doesNotReplaceArticle() {
         WebFragment fragment = attachFragment();
         WebViewClient client =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getWebViewClient();
+                Shadows.shadowOf(fragment.mWebView).getWebViewClient();
         String loadedBefore =
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl();
+                Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl();
 
         client.onReceivedHttpError(
                 fragment.mWebView,
@@ -677,7 +710,7 @@ public class WebFragmentTest {
         assertEquals(View.GONE, fragment.getView().findViewById(R.id.web_error).getVisibility());
         assertEquals(
                 loadedBefore,
-                org.robolectric.Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl());
+                Shadows.shadowOf(fragment.mWebView).getLastLoadedUrl());
     }
 
     private WebFragment attachHackerNewsFragment() {
@@ -766,9 +799,13 @@ public class WebFragmentTest {
     }
 
     private WebFragment attachFragment() {
+        return attachFragment("https://example.com");
+    }
+
+    private WebFragment attachFragment(String url) {
         Bundle args = new Bundle();
         WebItem item = mock(WebItem.class);
-        when(item.getUrl()).thenReturn("https://example.com");
+        when(item.getUrl()).thenReturn(url);
         when(item.getId()).thenReturn("1");
         args.putParcelable(WebFragment.EXTRA_ITEM, item);
 

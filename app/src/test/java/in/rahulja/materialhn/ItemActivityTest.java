@@ -51,11 +51,13 @@ public class ItemActivityTest {
     ApplicationComponent mApplicationComponent;
 
     private final List<ResponseListener<Item>> mCapturedListeners = new ArrayList<>();
+    private final List<Integer> mCapturedCacheModes = new ArrayList<>();
 
     @Before
     public void setUp() {
         MockitoAnnotations.openMocks(this);
         mCapturedListeners.clear();
+        mCapturedCacheModes.clear();
         Context context = ApplicationProvider.getApplicationContext();
         MaterialisticApplication app = (MaterialisticApplication) context;
         app.applicationComponent = mApplicationComponent;
@@ -67,6 +69,8 @@ public class ItemActivityTest {
                     .thenAnswer(inv -> {
                         ResponseListener<Item> listener = inv.getArgument(2);
                         mCapturedListeners.add(listener);
+                        Integer cacheMode = inv.getArgument(1);
+                        mCapturedCacheModes.add(cacheMode);
                         return Disposable.empty();
                     });
             activity.mItemManager = itemManager;
@@ -134,6 +138,7 @@ public class ItemActivityTest {
         lastListener().onResponse(null);
 
         assertEquals(View.VISIBLE, activity.findViewById(R.id.item_error).getVisibility());
+        assertEquals(View.VISIBLE, activity.findViewById(R.id.button_retry).getVisibility());
         assertEquals(View.GONE, activity.findViewById(R.id.item_loading_progress).getVisibility());
         ViewPager2 pager = activity.findViewById(R.id.view_pager);
         assertEquals(View.GONE, pager.getVisibility());
@@ -149,6 +154,8 @@ public class ItemActivityTest {
         activity.findViewById(R.id.button_retry).performClick();
 
         assertEquals(2, mCapturedListeners.size());
+        assertEquals(2, mCapturedCacheModes.size());
+        assertEquals(mCapturedCacheModes.get(0), mCapturedCacheModes.get(1));
         assertEquals(View.VISIBLE, activity.findViewById(R.id.item_loading_progress).getVisibility());
         assertEquals(View.GONE, activity.findViewById(R.id.item_error).getVisibility());
 
@@ -227,6 +234,7 @@ public class ItemActivityTest {
         // No exception may escape; activity stays destroyed and item not bound.
         listener.onResponse(mockItem());
         listener.onError("boom");
+        assertEquals(View.GONE, activity.findViewById(R.id.item_error).getVisibility());
         assertTrue(activity.isDestroyed());
         org.junit.Assert.assertNull(ReflectionHelpers.getField(activity, "mItem"));
     }

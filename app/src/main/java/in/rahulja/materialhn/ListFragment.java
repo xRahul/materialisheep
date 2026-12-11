@@ -172,12 +172,15 @@ public class ListFragment extends BaseListFragment {
           getAdapter().setCacheMode(mCacheMode);
           refresh();
         });
-    mErrorView.findViewById(R.id.button_retry).setOnClickListener(
-        v -> {
-          mCacheMode = ItemManager.MODE_NETWORK;
-          getAdapter().setCacheMode(mCacheMode);
-          refresh();
-        });
+    View retryButton = mErrorView.findViewById(R.id.button_retry);
+    if (retryButton != null) {
+      retryButton.setOnClickListener(
+          v -> {
+            mCacheMode = ItemManager.MODE_NETWORK;
+            getAdapter().setCacheMode(mCacheMode);
+            refresh();
+          });
+    }
     return view;
   }
 

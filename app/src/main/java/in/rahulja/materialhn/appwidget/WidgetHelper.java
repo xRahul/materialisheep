@@ -219,6 +219,7 @@ public class WidgetHelper {
     try {
       items = itemManager.getStories(filter, ItemManager.MODE_NETWORK);
     } catch (RuntimeException e) {
+      android.util.Log.e("WidgetHelper", "Failed to fetch widget feed", e);
       feedFailed = true;
       items = null;
     }

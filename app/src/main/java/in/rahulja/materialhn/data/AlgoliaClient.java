@@ -113,8 +113,11 @@ public class AlgoliaClient implements ItemManager {
         } catch (IOException e) {
             throw new IllegalStateException("Failed to fetch stories", e);
         }
-        if (!response.isSuccessful() || response.body() == null) {
+        if (!response.isSuccessful()) {
             throw new IllegalStateException("Failed to fetch stories: HTTP " + response.code());
+        }
+        if (response.body() == null) {
+            throw new IllegalStateException("Failed to fetch stories: Algolia returned empty body");
         }
         return toItems(response.body());
     }

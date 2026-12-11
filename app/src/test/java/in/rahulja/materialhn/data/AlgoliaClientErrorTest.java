@@ -73,11 +73,16 @@ public class AlgoliaClientErrorTest {
     }
 
     @Test
-    public void algoliaNullBody_throws() throws IOException {
+    public void algoliaNullBody_throwsEmptyBodyMessage() throws IOException {
         when(call.execute()).thenReturn(Response.success(null));
 
-        assertThrows(IllegalStateException.class,
+        IllegalStateException thrown = assertThrows(IllegalStateException.class,
                 () -> client.getStories("query", ItemManager.MODE_DEFAULT));
+
+        assertTrue("message must mention empty body, was: " + thrown.getMessage(),
+                thrown.getMessage() != null && thrown.getMessage().contains("empty body"));
+        assertTrue("message must not misreport HTTP status, was: " + thrown.getMessage(),
+                thrown.getMessage() == null || !thrown.getMessage().contains("HTTP 200"));
     }
 
     @Test

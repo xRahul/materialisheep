@@ -1,6 +1,7 @@
 package in.rahulja.materialhn.widget;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -335,25 +336,6 @@ public class StorySkeletonPlaceholderTest {
     }
 
     @Test
-    public void singleItemRefreshError_keepsLoadedRowAndReportsError() {
-        List<CapturedBatch> batches = new ArrayList<>();
-        StoryRecyclerViewAdapter adapter = createAdapter(batches);
-        CountingUpdateListener listener = new CountingUpdateListener();
-        adapter.setUpdateListener(listener);
-        StubItem stale = stubItem("1", 1L, 1, 1, "Stale title");
-        adapter.setItems(new Item[]{stale.item});
-        stale.revision.set(0);
-        StoryRecyclerViewAdapter.ItemResponseListener itemListener =
-                new StoryRecyclerViewAdapter.ItemResponseListener(adapter, stale.item);
-        itemListener.onError("failed");
-        assertEquals(1, adapter.getItems().size());
-        assertEquals("1", adapter.getItems().get(0).getId());
-        assertEquals("Stale title", stale.item.getDisplayedTitle());
-        assertEquals(adapter.mFavoriteRevision, stale.item.getLocalRevision());
-        assertEquals(1, listener.errors);
-    }
-
-    @Test
     public void staleBatchFailureAfterRefresh_doesNotDeleteNewPlaceholdersOrReportError() {
         List<CapturedBatch> batches = new ArrayList<>();
         StoryRecyclerViewAdapter adapter = createAdapter(batches);
@@ -386,6 +368,74 @@ public class StorySkeletonPlaceholderTest {
         assertEquals(2, adapter.getItems().size());
         assertEquals("Loaded 1", firstB.item.getDisplayedTitle());
         assertEquals("Loaded 2", secondB.item.getDisplayedTitle());
+        assertEquals(0, listener.errors);
+        assertEquals(0, adapter.mDetailRequestsInFlight);
+    }
+
+    @Test
+    public void pendingIdsBeforeRefresh_areNotDispatchedAfterRefresh() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        StubItem firstOld = stubItem("1", 1L, 1, -1, null);
+        StubItem secondOld = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{firstOld.item, secondOld.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        assertEquals(2, adapter.mPendingIds.size());
+
+        StubItem firstNew = stubItem("3", 3L, 1, -1, null);
+        StubItem secondNew = stubItem("4", 4L, 2, -1, null);
+        adapter.setItems(new Item[]{firstNew.item, secondNew.item});
+        assertTrue(adapter.mPendingIds.isEmpty());
+
+        dispatchPending();
+        assertEquals(0, batches.size());
+
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(1, batches.size());
+        assertTrue(Arrays.equals(new String[]{"3", "4"}, batches.get(0).ids));
+    }
+
+    @Test
+    public void pendingDetailErrorBeforeRefresh_doesNotFireOnNextSuccessfulBatch() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem first = stubItem("1", 1L, 1, -1, null);
+        StubItem second = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{first.item, second.item});
+        adapter.loadItem(0);
+        dispatchPending();
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(2, batches.size());
+
+        batches.get(0).listener.onError("failed");
+        assertEquals(0, listener.errors);
+        assertTrue(adapter.mDetailErrorPending);
+
+        StubItem refreshedFirst = stubItem("1", 1L, 1, -1, null);
+        StubItem refreshedSecond = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{refreshedFirst.item, refreshedSecond.item});
+        assertFalse(adapter.mDetailErrorPending);
+
+        batches.get(1).listener.onError("stale failure");
+        assertEquals(0, listener.errors);
+        assertFalse(adapter.mDetailErrorPending);
+
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(3, batches.size());
+
+        StubItem loaded1 = stubItem("1", 1L, 1, 1, "Loaded 1");
+        StubItem loaded2 = stubItem("2", 2L, 2, 1, "Loaded 2");
+        batches.get(2).listener.onResponse(new Item[]{loaded1.item, loaded2.item});
+        assertEquals("Loaded 1", refreshedFirst.item.getDisplayedTitle());
+        assertEquals("Loaded 2", refreshedSecond.item.getDisplayedTitle());
         assertEquals(0, listener.errors);
         assertEquals(0, adapter.mDetailRequestsInFlight);
     }

@@ -500,6 +500,8 @@ public class StoryRecyclerViewAdapter extends
 
     public void setItems(Item[] items) {
         mItemsGeneration++;
+        mPendingIds.clear();
+        mDetailErrorPending = false;
         mLoading = false;
         if (BuildConfig.DEBUG) {
             android.util.Log.d("StoryRecyclerViewAdapter", "setItems: count=" + (items != null ? items.length : 0));
@@ -706,24 +708,6 @@ public class StoryRecyclerViewAdapter extends
         }
     }
 
-    @Synthetic
-    void onItemLoadFailed(Item item) {
-        if (item == null) {
-            return;
-        }
-        if (!TextUtils.isEmpty(item.getDisplayedTitle())) {
-            item.setLocalRevision(mFavoriteRevision);
-            int index = getItems().indexOf(item);
-            if (index >= 0) {
-                notifyItemChanged(index);
-            }
-            reportDetailErrorIfTerminal(1);
-        } else {
-            removeFailedItem(item.getId());
-            reportDetailErrorIfTerminal(1);
-        }
-    }
-
     private void removeFailedItem(String id) {
         Item e = mItemMap.remove(id);
         if (e != null) {
@@ -908,39 +892,6 @@ public class StoryRecyclerViewAdapter extends
             recyclerView.addOnScrollListener(mAutoViewScrollListener);
         } else {
             recyclerView.removeOnScrollListener(mAutoViewScrollListener);
-        }
-    }
-
-    static class ItemResponseListener implements ResponseListener<Item> {
-        private final WeakReference<StoryRecyclerViewAdapter> mAdapter;
-        private final Item mPartialItem;
-
-        @Synthetic
-        ItemResponseListener(StoryRecyclerViewAdapter adapter,
-                Item partialItem) {
-            mAdapter = new WeakReference<>(adapter);
-            mPartialItem = partialItem;
-        }
-
-        @Override
-        public void onResponse(@Nullable Item response) {
-            StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter != null && adapter.isAttached()) {
-                if (response != null) {
-                    mPartialItem.populate(response);
-                    adapter.onItemLoaded(mPartialItem);
-                } else {
-                    adapter.onItemLoadFailed(mPartialItem);
-                }
-            }
-        }
-
-        @Override
-        public void onError(String errorMessage) {
-            StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter != null && adapter.isAttached()) {
-                adapter.onItemLoadFailed(mPartialItem);
-            }
         }
     }
 
