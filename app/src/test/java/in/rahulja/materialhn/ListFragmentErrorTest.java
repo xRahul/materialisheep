@@ -3,6 +3,7 @@ package in.rahulja.materialhn;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -199,6 +200,40 @@ public class ListFragmentErrorTest {
         waitFor("error cleared", () -> errorView().getVisibility() == View.GONE);
         assertEquals(View.VISIBLE, viewById(R.id.recycler_view).getVisibility());
         assertEquals(View.GONE, viewById(R.id.empty_search).getVisibility());
+        assertFalse(mFragment.getAdapter().isLoading());
+    }
+
+    @Test
+    public void retry_keepsLoadingUntilTerminalState() throws Exception {
+        mFragment.onItemsLoaded(null);
+        View retry = errorView().findViewById(R.id.button_retry);
+        assertNotNull(retry);
+        assertEquals(View.VISIBLE, errorView().getVisibility());
+
+        Item success = mock(Item.class);
+        when(success.getId()).thenReturn("9");
+        when(success.getLongId()).thenReturn(9L);
+        when(success.getRank()).thenReturn(9);
+        when(success.getLocalRevision()).thenReturn(1);
+        mSyncResult.set(new Item[]{success});
+        mSyncCacheModes.clear();
+
+        java.util.concurrent.CountDownLatch block = new java.util.concurrent.CountDownLatch(1);
+        mNetworkBlockLatch.set(block);
+        retry.performClick();
+        waitFor("network refresh dispatched", () -> mSyncCacheModes.contains(ItemManager.MODE_NETWORK));
+        // Loading state has been delivered to the observer; network is still blocked.
+        // Adapter must stay in loading state (no premature setItems from stale state).
+        shadowOf(Looper.getMainLooper()).idle();
+        Thread.sleep(50);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("loading must stay true after retry click until terminal state",
+                mFragment.getAdapter().isLoading());
+        assertEquals(View.VISIBLE, errorView().getVisibility());
+
+        mNetworkBlockLatch.set(null);
+        block.countDown();
+        waitFor("terminal state", () -> errorView().getVisibility() == View.GONE);
         assertFalse(mFragment.getAdapter().isLoading());
     }
 }

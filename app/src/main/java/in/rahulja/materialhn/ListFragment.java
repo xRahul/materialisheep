@@ -166,20 +166,10 @@ public class ListFragment extends BaseListFragment {
           }
           return false;
         });
-    mSwipeRefreshLayout.setOnRefreshListener(
-        () -> {
-          mCacheMode = ItemManager.MODE_NETWORK;
-          getAdapter().setCacheMode(mCacheMode);
-          refresh();
-        });
+    mSwipeRefreshLayout.setOnRefreshListener(this::refreshFromNetwork);
     View retryButton = mErrorView.findViewById(R.id.button_retry);
     if (retryButton != null) {
-      retryButton.setOnClickListener(
-          v -> {
-            mCacheMode = ItemManager.MODE_NETWORK;
-            getAdapter().setCacheMode(mCacheMode);
-            refresh();
-          });
+      retryButton.setOnClickListener(v -> refreshFromNetwork());
     }
     return view;
   }
@@ -280,11 +270,15 @@ public class ListFragment extends BaseListFragment {
                     getAdapter().setLoading(false);
                 }
 
-                if (state.getPrevious() != null) {
-                    onItemsLoaded(state.getPrevious().toArray(new Item[0]));
-                }
-                if (state.getCurrent() != null) {
-                    onItemsLoaded(state.getCurrent().toArray(new Item[0]));
+                // Deliver content only on terminal states: during loading, previous/current
+                // are stale, and onItemsLoaded->setItems would clear loading synchronously.
+                if (!state.isLoading()) {
+                    if (state.getPrevious() != null) {
+                        onItemsLoaded(state.getPrevious().toArray(new Item[0]));
+                    }
+                    if (state.getCurrent() != null) {
+                        onItemsLoaded(state.getCurrent().toArray(new Item[0]));
+                    }
                 }
             }
         });
@@ -341,6 +335,12 @@ public class ListFragment extends BaseListFragment {
     if (!contextChanged) {
       getAdapter().initDisplayOptions(mRecyclerView);
     }
+  }
+
+  private void refreshFromNetwork() {
+    mCacheMode = ItemManager.MODE_NETWORK;
+    getAdapter().setCacheMode(mCacheMode);
+    refresh();
   }
 
   private void refresh() {

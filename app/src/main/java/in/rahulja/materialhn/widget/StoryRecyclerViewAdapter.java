@@ -925,6 +925,17 @@ public class StoryRecyclerViewAdapter extends
             }
         }
 
+        private void failIds(StoryRecyclerViewAdapter adapter, Set<String> returnedIds) {
+            int failedCount = 0;
+            for (String id : mRequestedIds) {
+                if (!returnedIds.contains(id)) {
+                    failedCount++;
+                    adapter.removeFailedItem(id);
+                }
+            }
+            adapter.reportDetailErrorIfTerminal(failedCount);
+        }
+
         @Override
         public void onResponse(Item[] items) {
             if (mTerminated) {
@@ -946,14 +957,7 @@ public class StoryRecyclerViewAdapter extends
                     }
                 }
             }
-            int failedCount = 0;
-            for (String id : mRequestedIds) {
-                if (!returnedIds.contains(id)) {
-                    failedCount++;
-                    adapter.removeFailedItem(id);
-                }
-            }
-            adapter.reportDetailErrorIfTerminal(failedCount);
+            failIds(adapter, returnedIds);
         }
 
         @Override
@@ -966,12 +970,7 @@ public class StoryRecyclerViewAdapter extends
             if (adapter == null || mGeneration != adapter.mItemsGeneration) {
                 return;
             }
-            int failedCount = 0;
-            for (String id : mRequestedIds) {
-                failedCount++;
-                adapter.removeFailedItem(id);
-            }
-            adapter.reportDetailErrorIfTerminal(failedCount);
+            failIds(adapter, new HashSet<>());
         }
     }
 
