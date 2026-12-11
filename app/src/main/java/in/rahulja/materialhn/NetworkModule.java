@@ -159,9 +159,19 @@ public class NetworkModule {
             Request request = chain.request();
             boolean forceCache = CACHE_ENABLED_HOSTS.contains(request.url().host()) &&
                     !AppUtils.hasConnection(mContext);
-            return chain.proceed(forceCache ? request.newBuilder()
+            if (!forceCache) {
+                return chain.proceed(request);
+            }
+            Response response = chain.proceed(request.newBuilder()
                     .cacheControl(CacheControl.FORCE_CACHE)
-                    .build() : request);
+                    .build());
+            // Background contexts can falsely report no connection; a forced-cache
+            // miss surfaces as 504, so retry once against the network.
+            if (response.code() == 504) {
+                response.close();
+                return chain.proceed(request);
+            }
+            return response;
         }
     }
 
