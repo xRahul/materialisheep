@@ -147,6 +147,8 @@ public class StoryRecyclerViewAdapter extends
     @Synthetic
     int mDetailRequestsInFlight;
     @Synthetic
+    int mItemsGeneration;
+    @Synthetic
     boolean mDetailErrorPending;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mAnchorView;
@@ -497,6 +499,7 @@ public class StoryRecyclerViewAdapter extends
     }
 
     public void setItems(Item[] items) {
+        mItemsGeneration++;
         mLoading = false;
         if (BuildConfig.DEBUG) {
             android.util.Log.d("StoryRecyclerViewAdapter", "setItems: count=" + (items != null ? items.length : 0));
@@ -944,6 +947,7 @@ public class StoryRecyclerViewAdapter extends
     static class ItemsResponseListener implements ResponseListener<Item[]> {
         private final WeakReference<StoryRecyclerViewAdapter> mAdapter;
         private final String[] mRequestedIds;
+        private final int mGeneration;
         @Nullable
         Disposable mDisposable;
         private boolean mTerminated;
@@ -951,6 +955,7 @@ public class StoryRecyclerViewAdapter extends
         ItemsResponseListener(StoryRecyclerViewAdapter adapter, String[] requestedIds) {
             mAdapter = new WeakReference<>(adapter);
             mRequestedIds = requestedIds != null ? requestedIds : new String[0];
+            mGeneration = adapter.mItemsGeneration;
         }
 
         private void onTerminal() {
@@ -976,7 +981,7 @@ public class StoryRecyclerViewAdapter extends
             }
             onTerminal();
             StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter == null) {
+            if (adapter == null || mGeneration != adapter.mItemsGeneration) {
                 return;
             }
             if (items != null && adapter.isAttached()) {
@@ -1007,7 +1012,7 @@ public class StoryRecyclerViewAdapter extends
             }
             onTerminal();
             StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter == null) {
+            if (adapter == null || mGeneration != adapter.mItemsGeneration) {
                 return;
             }
             int failedCount = 0;

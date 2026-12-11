@@ -352,4 +352,61 @@ public class StorySkeletonPlaceholderTest {
         assertEquals(adapter.mFavoriteRevision, stale.item.getLocalRevision());
         assertEquals(1, listener.errors);
     }
+
+    @Test
+    public void staleBatchFailureAfterRefresh_doesNotDeleteNewPlaceholdersOrReportError() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem firstA = stubItem("1", 1L, 1, -1, null);
+        StubItem secondA = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{firstA.item, secondA.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(1, batches.size());
+
+        StubItem firstB = stubItem("1", 1L, 1, -1, null);
+        StubItem secondB = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{firstB.item, secondB.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(2, batches.size());
+
+        batches.get(0).listener.onError("stale failure");
+        assertEquals(2, adapter.getItems().size());
+        assertEquals(0, listener.errors);
+        assertEquals(1, adapter.mDetailRequestsInFlight);
+
+        StubItem loaded1 = stubItem("1", 1L, 1, 1, "Loaded 1");
+        StubItem loaded2 = stubItem("2", 2L, 2, 1, "Loaded 2");
+        batches.get(1).listener.onResponse(new Item[]{loaded1.item, loaded2.item});
+        assertEquals(2, adapter.getItems().size());
+        assertEquals("Loaded 1", firstB.item.getDisplayedTitle());
+        assertEquals("Loaded 2", secondB.item.getDisplayedTitle());
+        assertEquals(0, listener.errors);
+        assertEquals(0, adapter.mDetailRequestsInFlight);
+    }
+
+    @Test
+    public void nullBatchResponse_removesPlaceholdersAndReportsError() {
+        List<CapturedBatch> batches = new ArrayList<>();
+        StoryRecyclerViewAdapter adapter = createAdapter(batches);
+        CountingUpdateListener listener = new CountingUpdateListener();
+        adapter.setUpdateListener(listener);
+        StubItem first = stubItem("1", 1L, 1, -1, null);
+        StubItem second = stubItem("2", 2L, 2, -1, null);
+        adapter.setItems(new Item[]{first.item, second.item});
+        adapter.loadItem(0);
+        adapter.loadItem(1);
+        dispatchPending();
+        assertEquals(1, batches.size());
+        batches.get(0).listener.onResponse((Item[]) null);
+        assertEquals(0, adapter.getItems().size());
+        assertEquals(0, adapter.getItemCount());
+        assertEquals(1, listener.errors);
+        assertEquals(0, adapter.mDetailRequestsInFlight);
+    }
 }
