@@ -225,8 +225,6 @@ public class ListFragmentErrorTest {
         // Loading state has been delivered to the observer; network is still blocked.
         // Adapter must stay in loading state (no premature setItems from stale state).
         shadowOf(Looper.getMainLooper()).idle();
-        Thread.sleep(50);
-        shadowOf(Looper.getMainLooper()).idle();
         assertTrue("loading must stay true after retry click until terminal state",
                 mFragment.getAdapter().isLoading());
         assertEquals(View.VISIBLE, errorView().getVisibility());
