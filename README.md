@@ -1,5 +1,7 @@
 # Material HN
 
+[![CI](https://github.com/xRahul/materialisheep/actions/workflows/ci.yml/badge.svg)](https://github.com/xRahul/materialisheep/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/xRahul/materialisheep/badge)](https://scorecard.dev/viewer/?uri=github.com/xRahul/materialisheep)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE.txt)
 
 Material HN is a Hacker News client for Android, forked from [Materialisheep](https://github.com/sheepdestroyer/materialisheep) by sheepdestroyer, which in turn forked hidroh's Materialistic. It uses the official [HackerNews/API] and [Algolia Hacker News Search API] to provide a fast, reliable, and feature-rich experience.
