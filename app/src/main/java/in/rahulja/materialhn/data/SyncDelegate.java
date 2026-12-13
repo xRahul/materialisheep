@@ -50,7 +50,6 @@ import android.util.Log;
 import javax.inject.Inject;
 import javax.inject.Named;
 
-import androidx.annotation.WorkerThread;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -60,6 +59,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
 import androidx.core.app.NotificationCompat;
 import in.rahulja.materialhn.AppUtils;
 import in.rahulja.materialhn.DataModule;
