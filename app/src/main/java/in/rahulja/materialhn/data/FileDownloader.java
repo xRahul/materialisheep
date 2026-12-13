@@ -3,6 +3,7 @@ package in.rahulja.materialhn.data;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import androidx.annotation.AnyThread;
 import androidx.annotation.WorkerThread;
 
 import java.io.File;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import javax.inject.Inject;
 
 import in.rahulja.materialhn.annotation.Synthetic;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import okhttp3.Call;
 import okio.ByteString;
 import okhttp3.Callback;
@@ -69,8 +71,13 @@ public class FileDownloader {
      * @param mimeType the MIME type of the file
      * @param callback the callback to be invoked when the download is complete
      */
-    @WorkerThread
+    @AnyThread
     public void downloadFile(String url, String mimeType, FileDownloaderCallback callback) {
+        Schedulers.io().scheduleDirect(() -> downloadFileOnWorker(url, mimeType, callback));
+    }
+
+    @WorkerThread
+    private void downloadFileOnWorker(String url, String mimeType, FileDownloaderCallback callback) {
         String filename = ByteString.encodeUtf8(url).sha256().hex();
         File outputFile = new File(mCacheDir, filename);
         if (outputFile.exists()) {

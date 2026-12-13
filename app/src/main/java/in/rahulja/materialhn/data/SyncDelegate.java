@@ -50,6 +50,7 @@ import android.util.Log;
 import javax.inject.Inject;
 import javax.inject.Named;
 
+import androidx.annotation.WorkerThread;
 import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
@@ -238,6 +239,7 @@ public class SyncDelegate {
 
 
     @Synthetic
+    @WorkerThread
     void sync(@NonNull HackerNewsItem item) {
         mSyncQueueDao.delete(item.getId());
         notifyItem(item.getId(), item);
@@ -265,17 +267,13 @@ public class SyncDelegate {
 
     private void syncArticle(@NonNull HackerNewsItem item) {
         if (mJob.articleEnabled && item.isStoryType() && !TextUtils.isEmpty(item.getUrl())) {
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                loadArticle(item);
-            } else {
-                mHandler.post(() -> {
-                    try {
-                        loadArticle(item);
-                    } catch (Exception e) {
-                        notifyArticle(100);
-                    }
-                });
-            }
+            mHandler.post(() -> {
+                try {
+                    loadArticle(item);
+                } catch (Exception e) {
+                    notifyArticle(100);
+                }
+            });
         }
     }
 
@@ -306,6 +304,7 @@ public class SyncDelegate {
         }
     }
 
+    @WorkerThread
     private void syncChildren(@NonNull HackerNewsItem item) {
         if (mJob.commentsEnabled && item.getKids() != null) {
             if (!mJob.connectionEnabled) {
