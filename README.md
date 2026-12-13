@@ -119,8 +119,7 @@ Contributions are always welcome. Please make sure you read [Contributing notes]
 
     This program is free software: you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the Free
-    Software Foundation, either version 3 of the License, or (at your option)
-    any later version.
+    Software Foundation, version 3 of the License only.
 
     This program is distributed in the hope that it will be useful, but
     WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -130,6 +129,9 @@ Contributions are always welcome. Please make sure you read [Contributing notes]
 See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for the
 upstream attribution. Portions derived from Materialistic and Materialisheep
 remain available under Apache-2.0.
+
+Upstream-derived and vendored files retain their original license headers and
+attributions; this project's own code is licensed under GPL-3.0.
 
 [Hacker News]: https://news.ycombinator.com/
 [HackerNews/API]: https://github.com/HackerNews/API
