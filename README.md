@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/xRahul/materialisheep/actions/workflows/ci.yml/badge.svg)](https://github.com/xRahul/materialisheep/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/xRahul/materialisheep/badge)](https://scorecard.dev/viewer/?uri=github.com/xRahul/materialisheep)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE.txt)
+[![Latest Release](https://img.shields.io/github/v/release/xRahul/materialisheep)](https://github.com/xRahul/materialisheep/releases/latest)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Material HN is a Hacker News client for Android, forked from [Materialisheep](https://github.com/sheepdestroyer/materialisheep) by sheepdestroyer, which in turn forked hidroh's Materialistic. It uses the official [HackerNews/API] and [Algolia Hacker News Search API] to provide a fast, reliable, and feature-rich experience.
 
@@ -126,7 +127,7 @@ Contributions are always welcome. Please make sure you read [Contributing notes]
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
     Public License for more details.
 
-See [LICENSE.txt](LICENSE.txt) for the full text and [NOTICE](NOTICE) for the
+See [LICENSE](LICENSE) for the full text and [NOTICE](NOTICE) for the
 upstream attribution. Portions derived from Materialistic and Materialisheep
 remain available under Apache-2.0.
 

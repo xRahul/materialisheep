@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: store-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   verify:
@@ -27,7 +27,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install validators
-        run: pip install --quiet pyyaml pillow
+        run: pip install --quiet pyyaml==6.0.4 pillow==13.0.0
 
       - name: Validate store metadata
         run: python3 scripts/validate_store_metadata.py

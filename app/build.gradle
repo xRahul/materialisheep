@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 def versionPropsFile = rootProject.file("version.properties")
 def versionProps = new Properties()
 if (versionPropsFile.canRead()) {
