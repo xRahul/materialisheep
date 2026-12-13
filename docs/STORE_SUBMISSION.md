@@ -32,7 +32,7 @@ exists.
 MR body checklist:
 
 - Upstream source: `https://github.com/xRahul/materialisheep`, tagged `v4.5.0`.
-- Licence: GPL-3.0-or-later, `LICENSE.txt` in the repository root.
+- Licence: GPL-3.0-or-later, `LICENSE` in the repository root.
 - No prebuilt binaries: assets are plain text/JS committed to git; the PDF.js
   archive was removed.
 - No non-free dependencies: `./gradlew assembleRelease` resolves only from Maven
