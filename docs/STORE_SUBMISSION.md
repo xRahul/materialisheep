@@ -40,7 +40,7 @@ MR body checklist:
 - No `google-services.json`, no Firebase runtime; the app talks to the public
   Hacker News API over HTTPS.
 - `versionCode`/`versionName` accept `-P` overrides, which the recipe uses.
-- Build server needs JDK 21 and Android SDK 36 (AGP 9.2.1). If the server lags,
+- Build server needs JDK 21 and Android SDK 36 (AGP 9.5.3). If the server lags,
   add `sdk: 36` and `jdk: 21` to the `Builds:` entry, or wait for the server
   image to catch up.
 - Auto-update: `UpdateCheckMode: Tags` with `AutoUpdateMode: Version`.
