@@ -277,6 +277,7 @@ public class SyncDelegate {
         }
     }
 
+    @UiThread
     private void loadArticle(@NonNull final HackerNewsItem item) {
         try {
             CacheableWebView webView = new CacheableWebView(mContext);

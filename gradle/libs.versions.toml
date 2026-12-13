@@ -11,7 +11,12 @@ webkit = "1.18.0"
 material = "1.14.0"
 preferenceKtx = "1.2.1"
 browser = "1.10.0"
-jsoup = "1.18.1"
+jsoup = "1.23.2"
+# OSV hard-gate transitive bumps (forced in app/build.gradle; not shipped deps)
+guava = "33.7.2-jre"
+bouncycastle = "1.85"
+commonsLang3 = "3.18.0"
+httpclient = "4.5.13"
 dagger = "2.60.1"
 retrofit = "3.0.0"
 okhttp = "5.4.0"
@@ -38,6 +43,12 @@ material = { module = "com.google.android.material:material", version.ref = "mat
 androidx-preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "preferenceKtx" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+bcprov-jdk18on = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bcpkix-jdk18on = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+bcutil-jdk18on = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang3" }
+httpclient = { module = "org.apache.httpcomponents:httpclient", version.ref = "httpclient" }
 dagger = { module = "com.google.dagger:dagger", version.ref = "dagger" }
 dagger-compiler = { module = "com.google.dagger:dagger-compiler", version.ref = "dagger" }
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }

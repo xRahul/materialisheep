@@ -3,6 +3,24 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+dependencyLocking {
+    lockAllConfigurations()
+}
+
+// OSV hard gate: bump vulnerable transitive-only deps (AGP lint tool, KSP,
+// unit-test classpaths). resolutionStrategy.force pins every configuration
+// without adding these to the shipped app.
+configurations.configureEach {
+    resolutionStrategy {
+        force "com.google.guava:guava:${libs.versions.guava.get()}"
+        force "org.bouncycastle:bcprov-jdk18on:${libs.versions.bouncycastle.get()}"
+        force "org.bouncycastle:bcpkix-jdk18on:${libs.versions.bouncycastle.get()}"
+        force "org.bouncycastle:bcutil-jdk18on:${libs.versions.bouncycastle.get()}"
+        force "org.apache.commons:commons-lang3:${libs.versions.commonsLang3.get()}"
+        force "org.apache.httpcomponents:httpclient:${libs.versions.httpclient.get()}"
+    }
+}
+
 def versionPropsFile = rootProject.file("version.properties")
 def versionProps = new Properties()
 if (versionPropsFile.canRead()) {
