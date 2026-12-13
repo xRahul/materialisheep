@@ -3,8 +3,7 @@ Copyright (C) 2026 Rahul Jain
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 3 of the License, or (at your option) any later
-version.
+Foundation, version 3 of the License only.
 
 This program is distributed in the hope that it will be useful, but WITHOUT
 ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
@@ -17,7 +16,7 @@ Derived from Materialisheep (https://github.com/sheepdestroyer/materialisheep),
 Copyright the Materialisheep contributors, Apache License 2.0, and from
 Materialistic (https://github.com/hidroh/materialistic), Copyright (c) 2015
 Ha Duy Trung, Apache License 2.0. Those portions remain available under
-Apache-2.0; the combined work is distributed under GPL-3.0-or-later.
+Apache-2.0; this project's own code is distributed under GPL-3.0-only.
 
 Bundled third-party assets and their licenses are listed in
 THIRD-PARTY-NOTICES.txt.
