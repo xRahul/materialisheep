@@ -3,6 +3,7 @@ package in.rahulja.materialhn.data;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import androidx.annotation.AnyThread;
 import androidx.annotation.WorkerThread;
 
 import java.io.File;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import javax.inject.Inject;
 
 import in.rahulja.materialhn.annotation.Synthetic;
+import io.reactivex.rxjava3.schedulers.Schedulers;
 import okhttp3.Call;
 import okio.ByteString;
 import okhttp3.Callback;
@@ -69,54 +71,71 @@ public class FileDownloader {
      * @param mimeType the MIME type of the file
      * @param callback the callback to be invoked when the download is complete
      */
-    @WorkerThread
+    @AnyThread
     public void downloadFile(String url, String mimeType, FileDownloaderCallback callback) {
-        String filename = ByteString.encodeUtf8(url).sha256().hex();
-        File outputFile = new File(mCacheDir, filename);
-        if (outputFile.exists()) {
-            mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
-            return;
-        }
+        Schedulers.io().scheduleDirect(() -> downloadFileOnWorker(url, mimeType, callback));
+    }
 
-        File tempFile = new File(mCacheDir, filename + ".tmp");
-        final Request request = new Request.Builder().url(url)
-                .addHeader("Content-Type", mimeType)
-                .build();
-
-        mCallFactory.newCall(request).enqueue(new Callback() {
-            @Override
-            public void onFailure(Call call, IOException e) {
-                tempFile.delete();
-                mMainHandler.post(() -> callback.onFailure(call, e));
+    @WorkerThread
+    private void downloadFileOnWorker(String url, String mimeType, FileDownloaderCallback callback) {
+        Call call = null;
+        File tempFile = null;
+        try {
+            String filename = ByteString.encodeUtf8(url).sha256().hex();
+            final File outputFile = new File(mCacheDir, filename);
+            if (outputFile.exists()) {
+                mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
+                return;
             }
 
-            @Override
-            public void onResponse(Call call, Response response) {
-                try {
-                    if (!response.isSuccessful()) {
-                        tempFile.delete();
-                        mMainHandler.post(() -> callback.onFailure(call, new IOException("HTTP " + response.code())));
-                        return;
-                    }
-                    BufferedSink sink = Okio.buffer(Okio.sink(tempFile));
-                    sink.writeAll(response.body().source());
-                    sink.close();
-                    if (tempFile.renameTo(outputFile)) {
-                        mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
-                    } else {
-                        tempFile.delete();
-                        mMainHandler.post(() -> callback.onFailure(call, new IOException("Failed to rename temp file")));
-                    }
-                } catch (IOException e) {
-                    tempFile.delete();
+            tempFile = new File(mCacheDir, filename + ".tmp");
+            final Request request = new Request.Builder().url(url)
+                    .addHeader("Content-Type", mimeType)
+                    .build();
+
+            call = mCallFactory.newCall(request);
+            final File downloadTempFile = tempFile;
+            call.enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    downloadTempFile.delete();
                     mMainHandler.post(() -> callback.onFailure(call, e));
-                } finally {
-                    if (response.body() != null) {
-                        response.body().close();
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) {
+                    try {
+                        if (!response.isSuccessful()) {
+                            downloadTempFile.delete();
+                            mMainHandler.post(() -> callback.onFailure(call, new IOException("HTTP " + response.code())));
+                            return;
+                        }
+                        BufferedSink sink = Okio.buffer(Okio.sink(downloadTempFile));
+                        sink.writeAll(response.body().source());
+                        sink.close();
+                        if (downloadTempFile.renameTo(outputFile)) {
+                            mMainHandler.post(() -> callback.onSuccess(outputFile.getPath()));
+                        } else {
+                            downloadTempFile.delete();
+                            mMainHandler.post(() -> callback.onFailure(call, new IOException("Failed to rename temp file")));
+                        }
+                    } catch (IOException e) {
+                        downloadTempFile.delete();
+                        mMainHandler.post(() -> callback.onFailure(call, e));
+                    } finally {
+                        if (response.body() != null) {
+                            response.body().close();
+                        }
                     }
                 }
+            });
+        } catch (Exception e) {
+            if (tempFile != null) {
+                tempFile.delete();
             }
-        });
+            final Call failedCall = call;
+            mMainHandler.post(() -> callback.onFailure(failedCall, new IOException(e)));
+        }
     }
 
     /**

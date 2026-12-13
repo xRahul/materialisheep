@@ -59,6 +59,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
 import androidx.core.app.NotificationCompat;
 import in.rahulja.materialhn.AppUtils;
 import in.rahulja.materialhn.DataModule;
@@ -238,6 +239,7 @@ public class SyncDelegate {
 
 
     @Synthetic
+    @WorkerThread
     void sync(@NonNull HackerNewsItem item) {
         mSyncQueueDao.delete(item.getId());
         notifyItem(item.getId(), item);
@@ -265,17 +267,13 @@ public class SyncDelegate {
 
     private void syncArticle(@NonNull HackerNewsItem item) {
         if (mJob.articleEnabled && item.isStoryType() && !TextUtils.isEmpty(item.getUrl())) {
-            if (Looper.myLooper() == Looper.getMainLooper()) {
-                loadArticle(item);
-            } else {
-                mHandler.post(() -> {
-                    try {
-                        loadArticle(item);
-                    } catch (Exception e) {
-                        notifyArticle(100);
-                    }
-                });
-            }
+            mHandler.post(() -> {
+                try {
+                    loadArticle(item);
+                } catch (Exception e) {
+                    notifyArticle(100);
+                }
+            });
         }
     }
 
@@ -306,6 +304,7 @@ public class SyncDelegate {
         }
     }
 
+    @WorkerThread
     private void syncChildren(@NonNull HackerNewsItem item) {
         if (mJob.commentsEnabled && item.getKids() != null) {
             if (!mJob.connectionEnabled) {
