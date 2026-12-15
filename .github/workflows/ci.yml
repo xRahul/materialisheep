@@ -42,6 +42,26 @@ jobs:
       - name: Grant execute permission to gradlew
         run: chmod +x gradlew
 
+      # Robolectric downloads its android-all jars at test time through
+      # HttpURLConnection, which intermittently fails on runners and takes
+      # down every Robolectric test class at init. Prefetch the two SDK
+      # artifacts this suite uses (31 and 34, per robolectric.properties and
+      # @Config sdks) with a retrying, resumable download into Robolectric's
+      # local repository so the fetcher never hits the network. Keep the
+      # versions in sync with the robolectric version in gradle/libs.versions.toml.
+      - name: Prefetch Robolectric android-all artifacts
+        run: |
+          set -euo pipefail
+          base="$HOME/.m2/repository/org/robolectric/android-all-instrumented"
+          for v in 12-robolectric-7732740-i7 14-robolectric-10818077-i7; do
+            mkdir -p "$base/$v"
+            for ext in jar jar.sha512 pom; do
+              curl -fL --retry 8 --retry-all-errors --retry-delay 5 -C - \
+                -o "$base/$v/android-all-instrumented-$v.$ext" \
+                "https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/$v/android-all-instrumented-$v.$ext"
+            done
+          done
+
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
