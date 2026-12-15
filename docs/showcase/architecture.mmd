@@ -1,7 +1,7 @@
 flowchart TB
   tap["Tap a story"] --> type{"Story type?"}
   type -->|HN text| hn["HN text<br/>rendered here"]
-  type -->|Web link| web["Web page<br/>clean reader mode"]
+  type -->|Web link| web["Web page<br/>clean reader"]
   hn --> article["Article view"]
   web --> article
   article --> saved["Saved for offline<br/>cached on device"]
