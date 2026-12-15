@@ -1,0 +1,30 @@
+{
+  "title": "Material HN",
+  "shortTitle": "Material HN",
+  "slug": "material-hn",
+  "tagline": "Hacker News reader with offline sync, reader mode and ad-blocking",
+  "summary": "A fast, Material-style Hacker News reader for Android. Browse stories, save them for offline, and read articles in a clean reader mode — no account needed, no ads, no trackers.",
+  "features": [
+    "Browse top, new and best stories with comments",
+    "Save stories and read offline, synced in background",
+    "Clean reader mode for articles, without the clutter",
+    "Accounts, widgets and customization themes"
+  ],
+  "stack": ["Kotlin", "Retrofit", "Room", "MVVM"],
+  "kind": "android-app",
+  "image": {
+    "src": "fastlane/metadata/android/en-US/images/phoneScreenshots/1.png",
+    "width": 1080,
+    "height": 1920
+  },
+  "imageAlt": "Material HN story list screen",
+  "diagram": {
+    "src": "docs/showcase/architecture.png",
+    "width": 360,
+    "height": 716,
+    "alt": "Material HN article loading flow diagram"
+  },
+  "diagramAlt": "Flow from tapping a story through reader-mode branch to rendered article",
+  "architecture": "The UI talks to the Hacker News and Algolia APIs through Retrofit. Tapping a story branches: native HN text renders locally, web articles load with JavaScript off and are passed through a readability extractor; results are cached in Room for offline reading, with background sync keeping saved stories fresh.",
+  "links": {}
+}
