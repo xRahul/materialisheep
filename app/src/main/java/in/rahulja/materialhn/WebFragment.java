@@ -570,6 +570,10 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   /** Wires a WebView instance; also runs for the replacement after a renderer crash. */
   private void bindWebView(MaterialWebView webView) {
     mWebView = webView;
+    // Article is always the last pager page: ItemPagerAdapter.createFragment
+    // is the only WebFragment creation site and puts it at position 1 of 2.
+    // Keep this in sync if that adapter ever gains pages or reorders them.
+    webView.setBlockForwardSwipe(true);
     webView.setBackgroundColor(Color.TRANSPARENT);
     webView.setWebViewClient(
         new AdBlockWebViewClient(Preferences.adBlockEnabled(getActivity())) {

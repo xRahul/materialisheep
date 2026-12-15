@@ -33,10 +33,12 @@ public class MaterialWebView extends android.webkit.WebView {
   static final String BLANK = "about:blank";
   static final String FILE = "file:///";
   private final HistoryWebViewClient mClient = new HistoryWebViewClient();
+  boolean mBlockForwardSwipe;
   @Synthetic boolean mClearHistoryOnCommit;
   @Synthetic String mPendingUrl;
   private final int mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
   private float mDownX, mDownY;
+  private int mActivePointerId = -1;
 
   public MaterialWebView(Context context) {
     this(context, null);
@@ -61,6 +63,11 @@ public class MaterialWebView extends android.webkit.WebView {
     return !mClearHistoryOnCommit && super.canGoBack();
   }
 
+  /** Blocks pager swipe toward the next page (article is the last page). */
+  public void setBlockForwardSwipe(boolean block) {
+    mBlockForwardSwipe = block;
+  }
+
   public void reloadUrl(String url) {
     if (getProgress() < 100) {
       stopLoading(); // this fires onPageFinished for the current URL
@@ -83,28 +90,74 @@ public class MaterialWebView extends android.webkit.WebView {
     ViewParent parent = getParent();
     switch (event.getActionMasked()) {
       case MotionEvent.ACTION_DOWN:
+        mActivePointerId = event.getPointerId(0);
         mDownX = event.getX();
         mDownY = event.getY();
         // ViewPager2 intercepts on the same event once slop is passed, so a
         // pannable page must claim the gesture before that happens.
         if (parent != null) {
           parent.requestDisallowInterceptTouchEvent(
-              canScrollHorizontally(-1) || canScrollHorizontally(1));
+              canScrollHorizontally(-1) || canScrollHorizontally(1) || mBlockForwardSwipe);
+        }
+        break;
+      case MotionEvent.ACTION_POINTER_DOWN:
+        // Any multi-finger gesture must keep the gesture from the pager.
+        if (parent != null) {
+          parent.requestDisallowInterceptTouchEvent(true);
+        }
+        break;
+      case MotionEvent.ACTION_POINTER_UP:
+        // If the tracked finger lifts, re-base on a remaining finger so later
+        // dx/dy are measured from its current position, not the stale DOWN.
+        // (The POINTER_UP event still carries every finger, incl. the lifter.
+        // For 3+ fingers this picks the first remaining one; moves stay
+        // skipped until a single finger remains anyway.)
+        int upIndex = event.getActionIndex();
+        if (event.getPointerId(upIndex) == mActivePointerId) {
+          for (int i = 0; i < event.getPointerCount(); i++) {
+            if (i != upIndex) {
+              mActivePointerId = event.getPointerId(i);
+              mDownX = event.getX(i);
+              mDownY = event.getY(i);
+              break;
+            }
+          }
         }
         break;
       case MotionEvent.ACTION_MOVE:
-        if (parent != null
-            && GestureIntent.claimsHorizontal(
-                event.getX() - mDownX,
-                event.getY() - mDownY,
-                canScrollHorizontally(-1),
-                canScrollHorizontally(1),
-                mTouchSlop)) {
-          parent.requestDisallowInterceptTouchEvent(true);
+        // Multi-touch moves skip evaluation; disallow state persists from
+        // ACTION_DOWN / ACTION_POINTER_DOWN.
+        if (mActivePointerId < 0 && event.getPointerCount() > 0) {
+          // MOVE without a preceding DOWN in this view: adopt this finger
+          // as the origin instead of evaluating against stale coordinates.
+          mActivePointerId = event.getPointerId(0);
+          mDownX = event.getX(0);
+          mDownY = event.getY(0);
+        }
+        int pointerIndex = event.findPointerIndex(mActivePointerId);
+        if (parent != null && event.getPointerCount() == 1 && pointerIndex >= 0) {
+          float dx = event.getX(pointerIndex) - mDownX;
+          float dy = event.getY(pointerIndex) - mDownY;
+          if (GestureIntent.claimsHorizontal(
+              dx, dy, canScrollHorizontally(-1), canScrollHorizontally(1), mTouchSlop)) {
+            parent.requestDisallowInterceptTouchEvent(true);
+          } else if (GestureIntent.swipeTowardPreviousPage(dx, dy, mTouchSlop)) {
+            // Release on every page: symmetric with the unconditional
+            // ACTION_POINTER_DOWN claim, so a post-pinch toward-previous
+            // move can still switch tabs. Only the reclaim below is
+            // restricted to the blocked-forward (article) page.
+            parent.requestDisallowInterceptTouchEvent(false);
+          } else if (mBlockForwardSwipe) {
+            // Keep/reclaim the claim on every other move: DOWN already claimed
+            // it, and after an earlier release this reclaims for the rest of
+            // the gesture so the pager cannot steal a later vertical move.
+            parent.requestDisallowInterceptTouchEvent(true);
+          }
         }
         break;
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_CANCEL:
+        mActivePointerId = -1;
         if (parent != null) {
           parent.requestDisallowInterceptTouchEvent(false);
         }
