@@ -1,9 +1,7 @@
-flowchart TD
-    A[User taps story] --> B{Story type}
-    B --> C[Render HN text locally]
-    B --> D[Load web page with JavaScript off]
-    D --> E[Extract article with readability]
-    C --> F[Article view]
-    E --> F
-    F --> G[Cache in Room]
-    G --> H[Available offline]
+flowchart TB
+  tap["Tap a story"] --> type{"Story type?"}
+  type -->|HN text| hn["HN text<br/>rendered here"]
+  type -->|Web link| web["Web page<br/>clean reader mode"]
+  hn --> article["Article view"]
+  web --> article
+  article --> saved["Saved for offline<br/>cached on device"]
