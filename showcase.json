@@ -2,13 +2,13 @@
   "title": "Material HN",
   "shortTitle": "Material HN",
   "slug": "material-hn",
-  "tagline": "Hacker News reader with offline sync, reader mode and ad-blocking",
-  "summary": "A fast, Material-style Hacker News reader for Android. Browse stories, save them for offline, and read articles in a clean reader mode — no account needed, no ads, no trackers.",
+  "tagline": "Hacker News reader with offline sync, reader mode and ad-blocking.",
+  "summary": "A fast, Material-style Hacker News reader for Android. Browse and search stories, save them for offline reading, and open articles in a clean reader mode — no ads, no trackers, no account required.",
   "features": [
-    "Browse top, new and best stories with comments",
-    "Save stories and read offline, synced in background",
-    "Clean reader mode for articles, without the clutter",
-    "Accounts, widgets and customization themes"
+    "Browse top, new and best stories — vote, reply and submit",
+    "Save stories for offline reading; queued actions sync later",
+    "Clean reader mode strips clutter and blocks ad and tracker domains",
+    "Optional accounts, home-screen widgets and custom themes"
   ],
   "stack": [
     "Kotlin",
@@ -24,7 +24,7 @@
   },
   "imageAlt": "Material HN top stories list with points and comments",
   "diagram": {
-    "src": "docs/showcase/architecture.png",
+    "src": "docs/showcase/architecture.svg",
     "width": 360,
     "height": 716,
     "alt": "Material HN article loading flow diagram"
@@ -39,21 +39,32 @@
   "architectureLay": "Stories come from the public Hacker News and Algolia APIs, then are cached on the phone so saved threads open offline. Article links are stripped down and rendered in a clean reader view.",
   "decisions": [
     "MVVM with a Retrofit data layer and Room cache keeps UI state predictable and offline-first.",
-    "Articles load with JavaScript off and pass through a readability extractor for fast, clean reading.",
-    "No analytics, ads or trackers; accounts encrypt session secrets with Keystore AES-256-GCM."
+    "Articles load with JavaScript off and pass through a readability extractor — trading some dynamic page features for cleaner, faster reading.",
+    "Browsing needs no account; optional sessions encrypt secrets with Android Keystore AES-256-GCM."
   ],
   "faqs": [
     {
       "q": "Is this the official Hacker News app?",
-      "a": "No. It uses the public Hacker News and Algolia APIs. It is a fork of Materialisheep, itself a fork of Materialistic."
+      "a": "No. It is an unofficial client built on the public Hacker News and Algolia APIs. Material HN is a fork of Materialisheep by sheepdestroyer, itself a fork of hidroh's Materialistic."
     },
     {
-      "q": "Can I read offline?",
-      "a": "Yes. Saved stories and comments are cached in a local Room database and refreshed in the background."
+      "q": "Can I read without a connection?",
+      "a": "Yes. Saved stories and comments are cached on the phone for offline reading; voting, replying and other queued actions sync when you reconnect."
     },
     {
-      "q": "Does it track me?",
-      "a": "No analytics, no ads, no trackers and no account required."
+      "q": "What does ad-blocking do?",
+      "a": "Article pages load with JavaScript off and pass through a readability extractor; known ad and tracker domains are blocked and tracking parameters are removed from links."
+    },
+    {
+      "q": "Do I need an account?",
+      "a": "No. Accounts are optional and only add voting, replying and submitting; browsing, offline reading and themes work without one."
     }
-  ]
+  ],
+  "facts": [
+    "Android",
+    "GPL-3.0"
+  ],
+  "seoTitle": "Material HN — Hacker News reader for Android",
+  "seoDescription": "Material HN is a fast, Material-style Hacker News client for Android with offline reading, reader mode and no ads, trackers or required account.",
+  "programmingLanguage": "Kotlin"
 }
