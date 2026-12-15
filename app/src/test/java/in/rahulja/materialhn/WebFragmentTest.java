@@ -361,6 +361,22 @@ public class WebFragmentTest {
     }
 
     @Test
+    public void testRenderProcessGoneReplacementBlocksForwardSwipe() throws Exception {
+        WebFragment fragment = attachFragment();
+        in.rahulja.materialhn.widget.MaterialWebView old = fragment.mWebView;
+        WebViewClient client = Shadows.shadowOf(old).getWebViewClient();
+        client.onRenderProcessGone(old, mock(android.webkit.RenderProcessGoneDetail.class));
+
+        java.lang.reflect.Field field =
+                in.rahulja.materialhn.widget.MaterialWebView.class.getDeclaredField(
+                        "mBlockForwardSwipe");
+        field.setAccessible(true);
+        org.junit.Assert.assertTrue(
+                "replacement WebView must re-arm the article edge block",
+                field.getBoolean(fragment.mWebView));
+    }
+
+    @Test
     public void testFontPreferenceDoesNotReloadLivePage() {
         WebFragment fragment = attachFragment();
         View webView = fragment.mWebView;

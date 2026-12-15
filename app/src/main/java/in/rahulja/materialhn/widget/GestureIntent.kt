@@ -17,9 +17,24 @@ object GestureIntent {
         canScrollRight: Boolean,
         touchSlop: Int
     ): Boolean {
-        if (abs(dx) <= touchSlop || abs(dx) <= abs(dy)) {
+        if (!isHorizontalDominant(dx, dy, touchSlop)) {
             return false
         }
         return if (dx < 0f) canScrollRight else canScrollLeft
+    }
+
+    @JvmStatic
+    fun isHorizontalDominant(dx: Float, dy: Float, touchSlop: Int): Boolean {
+        return abs(dx) > touchSlop && abs(dx) > abs(dy)
+    }
+
+    /**
+     * True only for a mostly-horizontal finger move toward the previous page
+     * (dx > 0 cumulative from ACTION_DOWN). Assumes LTR: the app sets
+     * supportsRtl=false, so the previous page is always on the left.
+     */
+    @JvmStatic
+    fun swipeTowardPreviousPage(dx: Float, dy: Float, touchSlop: Int): Boolean {
+        return dx > 0f && isHorizontalDominant(dx, dy, touchSlop)
     }
 }
