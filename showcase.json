@@ -10,14 +10,19 @@
     "Clean reader mode for articles, without the clutter",
     "Accounts, widgets and customization themes"
   ],
-  "stack": ["Kotlin", "Retrofit", "Room", "MVVM"],
+  "stack": [
+    "Kotlin",
+    "Retrofit",
+    "Room",
+    "MVVM"
+  ],
   "kind": "android-app",
   "image": {
-    "src": "fastlane/metadata/android/en-US/images/phoneScreenshots/1.png",
+    "src": "docs/showcase/hero.png",
     "width": 1080,
-    "height": 1920
+    "height": 2244
   },
-  "imageAlt": "Material HN story list screen",
+  "imageAlt": "Material HN top stories list with points and comments",
   "diagram": {
     "src": "docs/showcase/architecture.png",
     "width": 360,
@@ -26,5 +31,29 @@
   },
   "diagramAlt": "Flow from tapping a story through reader-mode branch to rendered article",
   "architecture": "The UI talks to the Hacker News and Algolia APIs through Retrofit. Tapping a story branches: native HN text renders locally, web articles load with JavaScript off and are passed through a readability extractor; results are cached in Room for offline reading, with background sync keeping saved stories fresh.",
-  "links": {}
+  "links": {
+    "releases": "https://github.com/xRahul/materialisheep/releases/latest"
+  },
+  "license": "GPL-3.0",
+  "problem": "Hacker News is fast but noisy. Reading it comfortably on a phone means fighting trackers, heavy web pages and flaky connections — and most clients either need accounts or push ads.",
+  "architectureLay": "Stories come from the public Hacker News and Algolia APIs, then are cached on the phone so saved threads open offline. Article links are stripped down and rendered in a clean reader view.",
+  "decisions": [
+    "MVVM with a Retrofit data layer and Room cache keeps UI state predictable and offline-first.",
+    "Articles load with JavaScript off and pass through a readability extractor for fast, clean reading.",
+    "No analytics, ads or trackers; accounts encrypt session secrets with Keystore AES-256-GCM."
+  ],
+  "faqs": [
+    {
+      "q": "Is this the official Hacker News app?",
+      "a": "No. It uses the public Hacker News and Algolia APIs. It is a fork of Materialisheep, itself a fork of Materialistic."
+    },
+    {
+      "q": "Can I read offline?",
+      "a": "Yes. Saved stories and comments are cached in a local Room database and refreshed in the background."
+    },
+    {
+      "q": "Does it track me?",
+      "a": "No analytics, no ads, no trackers and no account required."
+    }
+  ]
 }
