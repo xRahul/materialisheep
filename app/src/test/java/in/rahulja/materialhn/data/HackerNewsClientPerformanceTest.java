@@ -1,6 +1,6 @@
 package in.rahulja.materialhn.data;
 
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -9,12 +9,11 @@ import static org.mockito.Mockito.when;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 import org.robolectric.RobolectricTestRunner;
 
 import java.io.IOException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import io.reactivex.rxjava3.core.Observable;
 import retrofit2.Response;
@@ -22,20 +21,19 @@ import retrofit2.Response;
 @RunWith(RobolectricTestRunner.class)
 public class HackerNewsClientPerformanceTest {
 
-    @Mock
     RestServiceFactory restServiceFactory;
-    @Mock
     SessionManager sessionManager;
-    @Mock
     FavoriteManager favoriteManager;
-    @Mock
     HackerNewsClient.RestService restService;
 
     private HackerNewsClient client;
 
     @Before
     public void setUp() {
-        MockitoAnnotations.openMocks(this);
+        restServiceFactory = mock(RestServiceFactory.class);
+        sessionManager = mock(SessionManager.class);
+        favoriteManager = mock(FavoriteManager.class);
+        restService = mock(HackerNewsClient.RestService.class);
         when(restServiceFactory.rxEnabled(true)).thenReturn(restServiceFactory);
         when(restServiceFactory.create(anyString(), eq(HackerNewsClient.RestService.class))).thenReturn(restService);
 
@@ -47,31 +45,27 @@ public class HackerNewsClientPerformanceTest {
         int delayMs = 100;
         int itemCount = 5;
         String[] ids = new String[itemCount];
+        AtomicInteger inFlight = new AtomicInteger();
+        AtomicInteger maxInFlight = new AtomicInteger();
         for (int i = 0; i < itemCount; i++) {
             ids[i] = String.valueOf(i);
 
-            // Mock Observable for parallel getItem (optimized)
             final long id = i;
             when(restService.itemRx(String.valueOf(i))).thenReturn(
-                Observable.timer(delayMs, TimeUnit.MILLISECONDS)
-                    .map(t -> new HackerNewsItem(id))
+                Observable.defer(() -> {
+                    int current = inFlight.incrementAndGet();
+                    maxInFlight.accumulateAndGet(current, Math::max);
+                    return Observable.timer(delayMs, TimeUnit.MILLISECONDS)
+                        .map(t -> new HackerNewsItem(id))
+                        .doFinally(inFlight::decrementAndGet);
+                })
             );
         }
 
-        long startTime = System.currentTimeMillis();
-        client.getItems(ids, ItemManager.MODE_DEFAULT);
-        long duration = System.currentTimeMillis() - startTime;
+        Item[] items = client.getItems(ids, ItemManager.MODE_DEFAULT);
 
-        System.out.println("Execution duration: " + duration + "ms");
-
-        // Optimized: Should be close to delayMs (plus overhead), definitely less than sequential (500ms)
-        // With parallel execution, it should be around 100ms + overhead.
-        // We assert it is significantly faster than sequential.
-        assertTrue("Duration should be less than " + (itemCount * delayMs * 0.8) + "ms but was " + duration,
-                   duration < itemCount * delayMs * 0.8);
-
-        // Also assert it is at least the delay of one item (sanity check)
-        assertTrue("Duration should be at least " + delayMs + "ms but was " + duration,
-                   duration >= delayMs);
+        assertEquals(itemCount, items.length);
+        assertEquals("getItems should fetch items concurrently", itemCount, maxInFlight.get());
+        assertEquals("all in-flight fetches should be finished", 0, inFlight.get());
     }
 }
