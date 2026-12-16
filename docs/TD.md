@@ -107,7 +107,7 @@ anything not listed is `android:exported="false"`.
 
 ## 5. Build
 
-- Gradle 9.9.4 wrapper, AGP 9.5.3, JDK 21 toolchain, Kotlin 2.4.21 / KSP 2.3.8.
+- Gradle 9.9.4 wrapper, AGP 9.5.3, JDK 21 toolchain, Kotlin 2.4.21 / KSP 2.3.15.
 - Versions in `version.properties`; overridable with `-PversionCode` and
   `-PversionName` (used by F-Droid).
 - Release signing from `KEY_STORE_BASE64`, `KEY_STORE_PASSWORD`, `KEY_ALIAS`,

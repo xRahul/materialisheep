@@ -63,10 +63,12 @@ MR body checklist:
 
 ## 3. Release checklist
 
-For every release:
+For every release (master ruleset requires a PR with `verify`, `OSV-Scanner`
+and `Gitleaks` checks; tag push triggers the Release workflow, while
+`workflow_dispatch` cannot push directly to protected `master`):
 
-- [ ] `version.properties` bumped; `metadata/in.rahulja.materialhn.yml` updated to
-      match the tag.
+- [ ] Bump `version.properties` and sync `metadata/in.rahulja.materialhn.yml`
+      (`release_helper.py sync-recipe`) on a release branch; merge PR; push tag.
 - [ ] `Changelog.md` has an entry.
 - [ ] Tag `v<versionName>` pushed; `release.yml` produced
       `in.rahulja.materialhn-v<tag>.apk`, `sha256sum.txt` and `mapping.txt`.
