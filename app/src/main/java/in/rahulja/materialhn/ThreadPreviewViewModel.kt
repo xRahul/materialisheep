@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import `in`.rahulja.materialhn.data.Item
 import `in`.rahulja.materialhn.data.ItemManager
+import `in`.rahulja.materialhn.data.ItemReader
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class ThreadPreviewViewModel(
-    private val itemManager: ItemManager,
+    private val itemManager: ItemReader,
     private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -55,7 +56,7 @@ class ThreadPreviewViewModel(
     }
 
     class Factory(
-        private val itemManager: ItemManager,
+        private val itemManager: ItemReader,
         private val ioDispatcher: CoroutineDispatcher
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")

@@ -31,6 +31,7 @@ import in.rahulja.materialhn.data.AlgoliaPopularClient;
 import in.rahulja.materialhn.data.FeedbackClient;
 import in.rahulja.materialhn.data.HackerNewsClient;
 import in.rahulja.materialhn.data.ItemManager;
+import in.rahulja.materialhn.data.ItemReader;
 import in.rahulja.materialhn.data.LocalCache;
 import in.rahulja.materialhn.data.MaterialisticDatabase;
 import in.rahulja.materialhn.data.ReadabilityClient;
@@ -80,6 +81,20 @@ public class DataModule {
     @Singleton
     @Named(ALGOLIA)
     public ItemManager provideAlgoliaClient(AlgoliaClient client) {
+        return client;
+    }
+
+    @Provides
+    @Singleton
+    @Named(HN)
+    public ItemReader provideHackerNewsReader(HackerNewsClient client) {
+        return client;
+    }
+
+    @Provides
+    @Singleton
+    @Named(ALGOLIA)
+    public ItemReader provideAlgoliaReader(AlgoliaClient client) {
         return client;
     }
 

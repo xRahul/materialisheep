@@ -49,6 +49,7 @@ import in.rahulja.materialhn.R;
 import in.rahulja.materialhn.SearchActivity;
 import in.rahulja.materialhn.data.Item;
 import in.rahulja.materialhn.data.ItemManager;
+import in.rahulja.materialhn.data.ItemReader;
 import java.util.Locale;
 import javax.inject.Inject;
 import javax.inject.Named;
@@ -66,11 +67,11 @@ public class WidgetHelper {
 
   @Inject
   @Named(HN)
-  ItemManager mItemManager;
+  ItemReader mItemManager;
 
   @Inject
   @Named(ALGOLIA)
-  ItemManager mSearchManager;
+  ItemReader mSearchManager;
 
   /**
    * Constructs a new {@code WidgetHelper}.
@@ -198,7 +199,7 @@ public class WidgetHelper {
     remoteViews.setOnClickPendingIntent(
         R.id.button_refresh, createRefreshPendingIntent(appWidgetId));
 
-    ItemManager itemManager = config.customQuery ? mSearchManager : mItemManager;
+    ItemReader itemManager = config.customQuery ? mSearchManager : mItemManager;
     String filter;
     int hotThreshold;
     if (TextUtils.equals(

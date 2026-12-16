@@ -28,7 +28,7 @@ import io.reactivex.rxjava3.disposables.Disposable;
 /**
  * An interface for managing {@link Item} data.
  */
-public interface ItemManager {
+public interface ItemManager extends ItemReader {
 
     /**
      * An annotation for defining the fetch mode for stories.
@@ -102,37 +102,4 @@ public interface ItemManager {
      * @return a {@link Disposable} that cancels the fetch when disposed
      */
     Disposable getItems(String[] itemIds, @CacheMode int cacheMode, ResponseListener<Item[]> listener);
-
-    /**
-     * Gets an array of stories.
-     *
-     * @param filter    the filter to apply to the stories
-     * @param cacheMode the cache mode to use
-     * @return an array of stories; an empty array means a successful fetch with no stories
-     * @throws RuntimeException if the stories could not be fetched; never reported as an empty
-     *                          success. I/O failures are preserved as the cause; HTTP failures
-     *                          carry the status code in the message
-     */
-    @WorkerThread
-    Item[] getStories(String filter, @CacheMode int cacheMode);
-
-    /**
-     * Gets an individual item by its ID.
-     *
-     * @param itemId    the ID of the item to get
-     * @param cacheMode the cache mode to use
-     * @return the item, or `null` if the item could not be found
-     */
-    @WorkerThread
-    Item getItem(String itemId, @CacheMode int cacheMode);
-
-    /**
-     * Gets an array of items by their IDs synchronously.
-     *
-     * @param itemIds   the IDs of the items to get
-     * @param cacheMode the cache mode to use
-     * @return an array of items
-     */
-    @WorkerThread
-    Item[] getItems(String[] itemIds, @CacheMode int cacheMode);
 }
