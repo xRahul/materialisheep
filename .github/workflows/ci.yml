@@ -82,6 +82,9 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug --console=plain
 
+      - name: Spotless check
+        run: ./gradlew spotlessCheck --console=plain
+
       - name: Policy coverage gate (50% lines)
         run: ./gradlew koverVerifyDebug --console=plain
 
