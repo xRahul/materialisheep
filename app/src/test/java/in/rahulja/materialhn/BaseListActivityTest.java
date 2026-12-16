@@ -71,6 +71,21 @@ public class BaseListActivityTest {
         }).when(applicationComponent).inject(any(ListFragment.class));
 
         org.mockito.Mockito.doAnswer(invocation -> {
+            in.rahulja.materialhn.widget.StoryRecyclerViewAdapter adapter = invocation.getArgument(0);
+            setField(adapter, "mItemManager", mock(ItemManager.class));
+            setField(adapter, "mSessionManager", mock(SessionManager.class));
+            setField(adapter, "mFavoriteManager", mock(in.rahulja.materialhn.data.FavoriteManager.class));
+            setField(adapter, "mUserServices", mock(in.rahulja.materialhn.accounts.UserServices.class));
+            setField(adapter, "mPopupMenu", mock(PopupMenu.class));
+            setField(adapter, "mAlertDialogBuilder", mock(AlertDialogBuilder.class));
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            setField(adapter, "mDatabase", database);
+            return null;
+        }).when(applicationComponent).inject(any(in.rahulja.materialhn.widget.StoryRecyclerViewAdapter.class));
+
+        org.mockito.Mockito.doAnswer(invocation -> {
             ItemFragment fragment = invocation.getArgument(0);
             fragment.mItemManager = mock(ItemManager.class);
             return null;
@@ -154,6 +169,21 @@ public class BaseListActivityTest {
                 org.junit.Assert.assertFalse(activity.mDrawerBackPressedCallback.isEnabled());
             });
         }
+    }
+
+    private static void setField(Object target, String name, Object value) throws Exception {
+        Class<?> type = target.getClass();
+        while (type != null) {
+            try {
+                java.lang.reflect.Field field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                field.set(target, value);
+                return;
+            } catch (NoSuchFieldException e) {
+                type = type.getSuperclass();
+            }
+        }
+        throw new NoSuchFieldException(name);
     }
 }
 
