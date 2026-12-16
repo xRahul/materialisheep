@@ -153,16 +153,16 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// Report-only evaluation tooling (see refactoring plan Phase A3); no CI gate.
+// Policy coverage gate plus report-only static-analysis tooling (plan Phase A3).
 kover {
     reports {
+        filters {
+            includes {
+                classes("*Policy", "*AdBlock*", "*UrlSanitizer*", "*GestureIntent*", "*SettleTracker*")
+            }
+        }
         verify {
             rule("policy-line-coverage") {
-                filters {
-                    includes {
-                        classes("*Policy", "*AdBlocker*", "*UrlSanitizer*", "*GestureIntent*", "*SettleTracker*")
-                    }
-                }
                 minBound(50)
             }
         }

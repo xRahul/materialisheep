@@ -138,7 +138,7 @@ and is not expanded. Blocking reads on worker threads use `ItemReader`.
 
 ## 9. Tooling
 
-Report-only evaluation tasks are configured for Kover coverage, Detekt static
-analysis and Spotless formatting (`./gradlew koverXmlReportDebug detekt spotlessCheck`).
-CI uploads the Kover/Detekt reports without gating on them; Android Lint remains the
-blocking static-analysis gate.
+Kover enforces a 50% line floor on policy classes via `koverVerifyDebug` in CI.
+Detekt static analysis and Spotless formatting remain report/check-only evaluation
+tools (`./gradlew koverXmlReportDebug detekt spotlessCheck`); CI uploads the
+Kover/Detekt reports. Android Lint remains the blocking static-analysis gate.

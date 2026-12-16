@@ -87,15 +87,15 @@ public class DataModule {
     @Provides
     @Singleton
     @Named(HN)
-    public ItemReader provideHackerNewsReader(HackerNewsClient client) {
-        return client;
+    public ItemReader provideHackerNewsReader(@Named(HN) ItemManager itemManager) {
+        return itemManager;
     }
 
     @Provides
     @Singleton
     @Named(ALGOLIA)
-    public ItemReader provideAlgoliaReader(AlgoliaClient client) {
-        return client;
+    public ItemReader provideAlgoliaReader(@Named(ALGOLIA) ItemManager itemManager) {
+        return itemManager;
     }
 
     /**
