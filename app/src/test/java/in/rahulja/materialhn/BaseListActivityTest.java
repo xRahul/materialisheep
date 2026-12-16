@@ -63,6 +63,10 @@ public class BaseListActivityTest {
             fragment.mHnItemManager = mock(ItemManager.class);
             fragment.mAlgoliaItemManager = mock(ItemManager.class);
             fragment.mPopularItemManager = mock(ItemManager.class);
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            fragment.mDatabase = database;
             return null;
         }).when(applicationComponent).inject(any(ListFragment.class));
 

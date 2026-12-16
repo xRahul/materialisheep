@@ -80,6 +80,10 @@ public class ItemActivityTest {
             activity.mCustomTabsDelegate = mock(CustomTabsDelegate.class);
             activity.mKeyDelegate = mock(KeyDelegate.class);
             activity.mAlertDialogBuilder = mock(AlertDialogBuilder.class);
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            activity.mDatabase = database;
             return null;
         }).when(mApplicationComponent).inject(any(ItemActivity.class));
     }

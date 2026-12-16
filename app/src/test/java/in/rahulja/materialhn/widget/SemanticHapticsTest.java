@@ -61,6 +61,10 @@ public class SemanticHapticsTest {
             adapter.mSessionManager = mock(SessionManager.class);
             adapter.mFavoriteManager = mock(FavoriteManager.class);
             adapter.mUserServices = mock(UserServices.class);
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            adapter.mDatabase = database;
             adapter.mPopupMenu = mock(PopupMenu.class);
             adapter.mAlertDialogBuilder = mock(AlertDialogBuilder.class);
             return null;

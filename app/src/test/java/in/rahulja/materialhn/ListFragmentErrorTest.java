@@ -84,6 +84,10 @@ public class ListFragmentErrorTest {
             fragment.mAlgoliaItemManager = mItemManager;
             fragment.mPopularItemManager = mItemManager;
             fragment.mCustomTabsDelegate = mock(CustomTabsDelegate.class);
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            fragment.mDatabase = database;
             return null;
         }).when(mApplicationComponent).inject(any(ListFragment.class));
 
@@ -93,6 +97,10 @@ public class ListFragmentErrorTest {
             setField(adapter, "mSessionManager", mock(SessionManager.class));
             setField(adapter, "mFavoriteManager", mock(FavoriteManager.class));
             setField(adapter, "mUserServices", mock(UserServices.class));
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            setField(adapter, "mDatabase", database);
             setField(adapter, "mPopupMenu", mock(PopupMenu.class));
             setField(adapter, "mAlertDialogBuilder", mock(AlertDialogBuilder.class));
             return null;

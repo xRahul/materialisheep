@@ -79,6 +79,10 @@ public class StorySkeletonPlaceholderTest {
             adapter.mSessionManager = mock(SessionManager.class);
             adapter.mFavoriteManager = mock(FavoriteManager.class);
             adapter.mUserServices = mock(UserServices.class);
+            in.rahulja.materialhn.data.MaterialisticDatabase database =
+                    mock(in.rahulja.materialhn.data.MaterialisticDatabase.class);
+            when(database.getLiveData()).thenReturn(mock(androidx.lifecycle.LiveData.class));
+            adapter.mDatabase = database;
             adapter.mPopupMenu = mock(PopupMenu.class);
             adapter.mAlertDialogBuilder = mock(AlertDialogBuilder.class);
             return null;
@@ -360,7 +364,7 @@ public class StorySkeletonPlaceholderTest {
         batches.get(0).listener.onError("stale failure");
         assertEquals(2, adapter.getItems().size());
         assertEquals(0, listener.errors);
-        assertEquals(1, adapter.mDetailRequestsInFlight);
+        assertEquals(1, adapter.mLoadState.mDetailRequestsInFlight);
 
         StubItem loaded1 = stubItem("1", 1L, 1, 1, "Loaded 1");
         StubItem loaded2 = stubItem("2", 2L, 2, 1, "Loaded 2");
@@ -369,7 +373,7 @@ public class StorySkeletonPlaceholderTest {
         assertEquals("Loaded 1", firstB.item.getDisplayedTitle());
         assertEquals("Loaded 2", secondB.item.getDisplayedTitle());
         assertEquals(0, listener.errors);
-        assertEquals(0, adapter.mDetailRequestsInFlight);
+        assertEquals(0, adapter.mLoadState.mDetailRequestsInFlight);
     }
 
     @Test
@@ -381,12 +385,12 @@ public class StorySkeletonPlaceholderTest {
         adapter.setItems(new Item[]{firstOld.item, secondOld.item});
         adapter.loadItem(0);
         adapter.loadItem(1);
-        assertEquals(2, adapter.mPendingIds.size());
+        assertEquals(2, adapter.mLoadState.mPendingIds.size());
 
         StubItem firstNew = stubItem("3", 3L, 1, -1, null);
         StubItem secondNew = stubItem("4", 4L, 2, -1, null);
         adapter.setItems(new Item[]{firstNew.item, secondNew.item});
-        assertTrue(adapter.mPendingIds.isEmpty());
+        assertTrue(adapter.mLoadState.mPendingIds.isEmpty());
 
         dispatchPending();
         assertEquals(0, batches.size());
@@ -415,16 +419,16 @@ public class StorySkeletonPlaceholderTest {
 
         batches.get(0).listener.onError("failed");
         assertEquals(0, listener.errors);
-        assertTrue(adapter.mDetailErrorPending);
+        assertTrue(adapter.mLoadState.mDetailErrorPending);
 
         StubItem refreshedFirst = stubItem("1", 1L, 1, -1, null);
         StubItem refreshedSecond = stubItem("2", 2L, 2, -1, null);
         adapter.setItems(new Item[]{refreshedFirst.item, refreshedSecond.item});
-        assertFalse(adapter.mDetailErrorPending);
+        assertFalse(adapter.mLoadState.mDetailErrorPending);
 
         batches.get(1).listener.onError("stale failure");
         assertEquals(0, listener.errors);
-        assertFalse(adapter.mDetailErrorPending);
+        assertFalse(adapter.mLoadState.mDetailErrorPending);
 
         adapter.loadItem(0);
         adapter.loadItem(1);
@@ -437,7 +441,7 @@ public class StorySkeletonPlaceholderTest {
         assertEquals("Loaded 1", refreshedFirst.item.getDisplayedTitle());
         assertEquals("Loaded 2", refreshedSecond.item.getDisplayedTitle());
         assertEquals(0, listener.errors);
-        assertEquals(0, adapter.mDetailRequestsInFlight);
+        assertEquals(0, adapter.mLoadState.mDetailRequestsInFlight);
     }
 
     @Test
@@ -457,6 +461,6 @@ public class StorySkeletonPlaceholderTest {
         assertEquals(0, adapter.getItems().size());
         assertEquals(0, adapter.getItemCount());
         assertEquals(1, listener.errors);
-        assertEquals(0, adapter.mDetailRequestsInFlight);
+        assertEquals(0, adapter.mLoadState.mDetailRequestsInFlight);
     }
 }

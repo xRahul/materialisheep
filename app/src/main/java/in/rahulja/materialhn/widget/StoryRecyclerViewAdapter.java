@@ -143,14 +143,7 @@ public class StoryRecyclerViewAdapter extends
     @Synthetic
     final ArrayMap<String, Integer> mPromoted = new ArrayMap<>();
     private final java.util.Map<String, Item> mItemMap = new java.util.HashMap<>();
-    @Synthetic
-    final Set<String> mPendingIds = new HashSet<>();
-    @Synthetic
-    int mDetailRequestsInFlight;
-    @Synthetic
-    int mItemsGeneration;
-    @Synthetic
-    boolean mDetailErrorPending;
+    final StoryLoadState mLoadState = new StoryLoadState();
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private View mAnchorView;
 
@@ -190,13 +183,12 @@ public class StoryRecyclerViewAdapter extends
     private final Runnable mLoadRunnable = new Runnable() {
         @Override
         public void run() {
-            if (mPendingIds.isEmpty()) {
+            if (!mLoadState.hasPending()) {
                 return;
             }
-            String[] ids = mPendingIds.toArray(new String[0]);
-            mPendingIds.clear();
+            String[] ids = mLoadState.drainPending();
             ItemsResponseListener listener = new ItemsResponseListener(StoryRecyclerViewAdapter.this, ids);
-            mDetailRequestsInFlight++;
+            mLoadState.requestStarted();
             Disposable disposable = mItemManager.getItems(ids, getItemCacheMode(), listener);
             listener.mDisposable = disposable;
             AppUtils.addDisposable(mDisposables, disposable);
@@ -209,6 +201,7 @@ public class StoryRecyclerViewAdapter extends
     private boolean mShowAll = true;
     private int mCacheMode = ItemManager.MODE_DEFAULT;
     private ItemTouchHelper mItemTouchHelper;
+    private StorySwipeHandler mSwipeHandler;
     @Synthetic
     ItemTouchHelperCallback mCallback;
 
@@ -259,74 +252,51 @@ public class StoryRecyclerViewAdapter extends
                 Preferences.getListSwipePreferences(context)) {
             @Override
             public int getSwipeDirs(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
-                if (super.getSwipeDirs(recyclerView, viewHolder) == 0) {
-                    return 0;
-                }
-                int position = viewHolder.getBindingAdapterPosition();
-                if (position == NO_POSITION) {
-                    return 0;
-                }
-                Item item = getItem(position);
-                if (item == null) {
-                    return 0;
-                }
-                mSaved = item.isFavorite();
-                return checkSwipeDir(0, ItemTouchHelper.LEFT, mCallback.getLeftSwipeAction(), item) |
-                        checkSwipeDir(0, ItemTouchHelper.RIGHT, mCallback.getRightSwipeAction(), item);
+                return mSwipeHandler.getSwipeDirs(
+                        super.getSwipeDirs(recyclerView, viewHolder), viewHolder, this);
             }
 
             @Override
             public void onSwiped(RecyclerView.ViewHolder viewHolder, int direction) {
-                viewHolder.itemView.performHapticFeedback(HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE);
-                Preferences.SwipeAction action = direction == ItemTouchHelper.LEFT ? getLeftSwipeAction()
-                        : getRightSwipeAction();
-                int position = viewHolder.getBindingAdapterPosition();
-                if (position == NO_POSITION) {
-                    return;
-                }
-                Item item = getItem(position);
-                if (item == null) {
-                    return;
-                }
-                switch (action) {
-                    case Save:
-                        toggleSave(item);
-                        break;
-                    case Refresh:
-                        refresh(item, viewHolder);
-                        break;
-                    case Vote:
-                        int votePosition = viewHolder.getBindingAdapterPosition();
-                        if (votePosition == NO_POSITION) {
-                            return;
-                        }
-                        notifyItemChanged(votePosition);
-                        vote(item, viewHolder);
-                        break;
-                    case Share:
-                        notifyItemChanged(viewHolder.getBindingAdapterPosition());
-                        AppUtils.share(mContext, item.getDisplayedTitle(), item.getUrl());
-                        break;
-                }
+                mSwipeHandler.onSwiped(viewHolder, direction, this);
             }
-
-            private int checkSwipeDir(int swipeDirs, int swipeDir, Preferences.SwipeAction action, Item item) {
-                switch (action) {
-                    case None:
-                        break;
-                    case Vote:
-                        if (!item.isVoted() && !item.isPendingVoted()) {
-                            swipeDirs |= swipeDir;
-                        }
-                        break;
-                    default:
-                        swipeDirs |= swipeDir;
-                        break;
-                }
-                return swipeDirs;
-            }
-
         };
+        mSwipeHandler = new StorySwipeHandler(new StorySwipeHandler.Host() {
+            @Override
+            public Item getItem(int position) {
+                return StoryRecyclerViewAdapter.this.getItem(position);
+            }
+
+            @Override
+            public void notifyItemChanged(int position) {
+                StoryRecyclerViewAdapter.this.notifyItemChanged(position);
+            }
+
+            @Override
+            public void notifyItemChanged(int position, Object payload) {
+                StoryRecyclerViewAdapter.this.notifyItemChanged(position, payload);
+            }
+
+            @Override
+            public void toggleSave(Item story) {
+                StoryRecyclerViewAdapter.this.toggleSave(story);
+            }
+
+            @Override
+            public void refresh(Item story, RecyclerView.ViewHolder holder) {
+                StoryRecyclerViewAdapter.this.refresh(story, holder);
+            }
+
+            @Override
+            public void vote(Item story, RecyclerView.ViewHolder holder) {
+                StoryRecyclerViewAdapter.this.vote(story, holder);
+            }
+
+            @Override
+            public void share(Item story) {
+                AppUtils.share(mContext, story.getDisplayedTitle(), story.getUrl());
+            }
+        });
         mItemTouchHelper = new ItemTouchHelper(mCallback);
     }
 
@@ -500,9 +470,7 @@ public class StoryRecyclerViewAdapter extends
     }
 
     public void setItems(Item[] items) {
-        mItemsGeneration++;
-        mPendingIds.clear();
-        mDetailErrorPending = false;
+        mLoadState.resetForNewItems();
         mLoading = false;
         if (BuildConfig.DEBUG) {
             android.util.Log.d("StoryRecyclerViewAdapter", "setItems: count=" + (items != null ? items.length : 0));
@@ -557,7 +525,7 @@ public class StoryRecyclerViewAdapter extends
             return;
         }
         item.setLocalRevision(0);
-        mPendingIds.add(item.getId());
+        mLoadState.queue(item.getId());
         mHandler.removeCallbacks(mLoadRunnable);
         mHandler.post(mLoadRunnable);
     }
@@ -729,24 +697,24 @@ public class StoryRecyclerViewAdapter extends
     }
 
     private boolean isDetailTerminal() {
-        return mDetailRequestsInFlight == 0 && mPendingIds.isEmpty();
+        return mLoadState.isTerminal();
     }
 
     @Synthetic
     void reportDetailErrorIfTerminal(int failedCount) {
         if (failedCount > 0) {
             if (hasLoadedRow() || isDetailTerminal()) {
-                mDetailErrorPending = false;
+                mLoadState.mDetailErrorPending = false;
                 if (mUpdateListener != null) {
                     mUpdateListener.onLoadError();
                 }
             } else {
-                mDetailErrorPending = true;
+                mLoadState.mDetailErrorPending = true;
             }
             return;
         }
-        if (mDetailErrorPending && (hasLoadedRow() || isDetailTerminal())) {
-            mDetailErrorPending = false;
+        if (mLoadState.mDetailErrorPending && (hasLoadedRow() || isDetailTerminal())) {
+            mLoadState.mDetailErrorPending = false;
             if (mUpdateListener != null) {
                 mUpdateListener.onLoadError();
             }
@@ -907,7 +875,7 @@ public class StoryRecyclerViewAdapter extends
         ItemsResponseListener(StoryRecyclerViewAdapter adapter, String[] requestedIds) {
             mAdapter = new WeakReference<>(adapter);
             mRequestedIds = requestedIds != null ? requestedIds : new String[0];
-            mGeneration = adapter.mItemsGeneration;
+            mGeneration = adapter.mLoadState.generation();
         }
 
         private void onTerminal() {
@@ -921,8 +889,8 @@ public class StoryRecyclerViewAdapter extends
             if (disposable != null && adapter != null) {
                 adapter.mDisposables.remove(disposable);
             }
-            if (adapter != null && adapter.mDetailRequestsInFlight > 0) {
-                adapter.mDetailRequestsInFlight--;
+            if (adapter != null) {
+                adapter.mLoadState.requestTerminal();
             }
         }
 
@@ -944,7 +912,7 @@ public class StoryRecyclerViewAdapter extends
             }
             onTerminal();
             StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter == null || mGeneration != adapter.mItemsGeneration) {
+            if (adapter == null || !adapter.mLoadState.isCurrent(mGeneration)) {
                 return;
             }
             if (items != null && adapter.isAttached()) {
@@ -968,7 +936,7 @@ public class StoryRecyclerViewAdapter extends
             }
             onTerminal();
             StoryRecyclerViewAdapter adapter = mAdapter.get();
-            if (adapter == null || mGeneration != adapter.mItemsGeneration) {
+            if (adapter == null || !adapter.mLoadState.isCurrent(mGeneration)) {
                 return;
             }
             failIds(adapter, new HashSet<>());
