@@ -1,6 +1,9 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kover)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.spotless)
 }
 
 dependencyLocking {
@@ -145,6 +148,23 @@ android {
 
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Report-only evaluation tooling (see refactoring plan Phase A3); no CI gate.
+detekt {
+    buildUponDefaultConfig = true
+    ignoreFailures = true
+}
+
+spotless {
+    java {
+        target "src/main/java/**/*.java", "src/test/java/**/*.java"
+        googleJavaFormat()
+    }
+    kotlin {
+        target "src/main/java/**/*.kt", "src/test/java/**/*.kt"
+        ktlint()
+    }
 }
 
 dependencies {

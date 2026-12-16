@@ -82,6 +82,19 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug --console=plain
 
+      - name: Coverage and static-analysis reports (report-only)
+        continue-on-error: true
+        run: ./gradlew koverXmlReportDebug detekt --console=plain
+
+      - name: Upload analysis reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: analysis-reports
+          path: |
+            app/build/reports/kover/
+            app/build/reports/detekt/
+
       - name: Assemble debug APK
         run: ./gradlew assembleDebug --console=plain
 

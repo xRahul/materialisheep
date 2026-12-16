@@ -31,6 +31,9 @@ androidxTestCore = "1.7.0"
 androidxTestExtJunit = "1.2.1"
 androidxTestRules = "1.6.1"
 espresso = "3.6.1"
+kover = "0.9.11"
+detekt = "1.23.8"
+spotless = "8.12.0"
 
 [libraries]
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
@@ -76,6 +79,9 @@ androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core",
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
 
 [bundles]
 retrofit = ["retrofit", "retrofit-converter-gson", "retrofit-adapter-rxjava3"]
