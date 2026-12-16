@@ -36,7 +36,15 @@ Builds:
       - -PversionCode=110
       - -PversionName=4.7.7
 
+  - versionName: 4.7.8
+    versionCode: 111
+    commit: v4.7.8
+    gradle:
+      - yes
+      - -PversionCode=111
+      - -PversionName=4.7.8
+
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-CurrentVersion: 4.7.7
-CurrentVersionCode: 110
+CurrentVersion: 4.7.8
+CurrentVersionCode: 111
