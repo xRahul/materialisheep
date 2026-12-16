@@ -3,15 +3,18 @@ package `in`.rahulja.materialhn.data
 import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,12 +49,11 @@ class MaterialisticDatabaseEventBusTest {
         val latch = CountDownLatch(count)
         val collectedUris = mutableListOf<Uri>()
 
-        val collectJob = launch(Dispatchers.Default) {
+        // Start undispatched so the collector subscribes before emissions run;
+        // replay is 0 and early emissions would be dropped, hanging take(count).
+        val collectJob = launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
             database.eventsFlow.take(count).toList(collectedUris)
         }
-
-        // Give collector a brief moment to register
-        Thread.sleep(50)
 
         for (i in 1..count) {
             val uri = Uri.parse("content://in.rahulja.materialhn/item/$i")
@@ -61,8 +63,8 @@ class MaterialisticDatabaseEventBusTest {
             }
         }
 
-        latch.await(5, TimeUnit.SECONDS)
-        collectJob.join()
+        assertTrue(latch.await(5, TimeUnit.SECONDS))
+        withTimeout(5_000L) { collectJob.join() }
         threadPool.shutdown()
 
         assertEquals(count, collectedUris.size)
