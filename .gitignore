@@ -15,6 +15,9 @@ gen/
 # Gradle files
 .gradle/
 build/
+# PDF.js runtime lives in an assets/build directory; keep it tracked.
+!app/src/main/assets/pdf/vendor/pdfjs/build/
+!app/src/main/assets/pdf/vendor/pdfjs/build/**
 
 # Local configuration file (sdk path, etc)
 local.properties
