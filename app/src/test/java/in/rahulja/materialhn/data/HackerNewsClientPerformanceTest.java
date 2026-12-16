@@ -11,12 +11,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
-import java.io.IOException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import io.reactivex.rxjava3.core.Observable;
-import retrofit2.Response;
 
 @RunWith(RobolectricTestRunner.class)
 public class HackerNewsClientPerformanceTest {
@@ -41,7 +39,7 @@ public class HackerNewsClientPerformanceTest {
     }
 
     @Test
-    public void testGetItemsPerformance() throws IOException {
+    public void testGetItemsPerformance() {
         int delayMs = 100;
         int itemCount = 5;
         String[] ids = new String[itemCount];
