@@ -78,4 +78,3 @@ class UrlSanitizerTest {
         assertFalse(UrlSanitizer.isTrackingParam(""))
     }
 }
-

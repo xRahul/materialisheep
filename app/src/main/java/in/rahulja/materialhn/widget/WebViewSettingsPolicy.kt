@@ -54,7 +54,7 @@ object WebViewSettingsPolicy {
             } catch (e: UnsupportedOperationException) {
                 // Some WebView builds advertise the feature and then refuse it.
             }
-        }
+        },
     ) {
         if (isSupported()) {
             setAllowed(settings, allow)

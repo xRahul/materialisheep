@@ -13,10 +13,10 @@ import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.Mockito
-import org.mockito.Mockito.`when`
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
 import java.lang.reflect.Field
@@ -26,10 +26,13 @@ class FavoriteManagerTest {
 
     @Mock
     lateinit var localCache: LocalCache
+
     @Mock
     lateinit var savedStoriesDao: SavedStoriesDao
+
     @Mock
     lateinit var context: Context
+
     @Mock
     lateinit var database: MaterialisticDatabase
 

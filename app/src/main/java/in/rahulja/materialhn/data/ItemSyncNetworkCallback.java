@@ -19,23 +19,20 @@ package in.rahulja.materialhn.data;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.net.Network;
-import android.os.Build;
-
 import androidx.annotation.NonNull;
-
 import in.rahulja.materialhn.AppUtils;
 
 public class ItemSyncNetworkCallback extends ConnectivityManager.NetworkCallback {
-    private final Context context;
+  private final Context context;
 
-    public ItemSyncNetworkCallback(Context context) {
-        this.context = context.getApplicationContext();
-    }
+  public ItemSyncNetworkCallback(Context context) {
+    this.context = context.getApplicationContext();
+  }
 
-    @Override
-    public void onAvailable(@NonNull Network network) {
-        if (AppUtils.isOnWiFi(context)) {
-            SyncDelegate.scheduleSync(context, new SyncDelegate.JobBuilder(context, null).build());
-        }
+  @Override
+  public void onAvailable(@NonNull Network network) {
+    if (AppUtils.isOnWiFi(context)) {
+      SyncDelegate.scheduleSync(context, new SyncDelegate.JobBuilder(context, null).build());
     }
+  }
 }

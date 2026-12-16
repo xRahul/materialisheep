@@ -18,84 +18,87 @@ package in.rahulja.materialhn.widget;
 
 import android.app.Activity;
 import android.content.Context;
-import com.google.android.material.appbar.AppBarLayout;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import android.util.AttributeSet;
-
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import com.google.android.material.appbar.AppBarLayout;
 import in.rahulja.materialhn.AppUtils;
 import in.rahulja.materialhn.R;
 
 /**
- * Minor extension to {@link SwipeRefreshLayout} that is appbar-aware, only enabling when appbar
- * has been fully expanded.
- * This class assumes activity layout contains an {@link AppBarLayout} with {@link R.id#appbar}
+ * Minor extension to {@link SwipeRefreshLayout} that is appbar-aware, only enabling when appbar has
+ * been fully expanded. This class assumes activity layout contains an {@link AppBarLayout} with
+ * {@link R.id#appbar}
  */
-public class AppBarSwipeRefreshLayout extends SwipeRefreshLayout implements AppBarLayout.OnOffsetChangedListener {
-    private AppBarLayout mAppBar;
+public class AppBarSwipeRefreshLayout extends SwipeRefreshLayout
+    implements AppBarLayout.OnOffsetChangedListener {
+  private AppBarLayout mAppBar;
 
-    public AppBarSwipeRefreshLayout(Context context) {
-        super(context);
-        applyThemedColors(this, context);
+  public AppBarSwipeRefreshLayout(Context context) {
+    super(context);
+    applyThemedColors(this, context);
+  }
+
+  public AppBarSwipeRefreshLayout(Context context, AttributeSet attrs) {
+    super(context, attrs);
+    applyThemedColors(this, context);
+  }
+
+  /**
+   * Modernizes SwipeRefreshLayout indicator with Material 3 / themed tokens. Indicator spinner:
+   * colorSecondary -> fallback colorAccent. Indicator background: colorPrimaryContainer -> fallback
+   * colorSurface -> fallback colorCardBackground.
+   */
+  public static void applyThemedColors(
+      @NonNull SwipeRefreshLayout swipeRefreshLayout, @NonNull Context context) {
+    int spinnerColorResId =
+        AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorSecondary);
+    if (spinnerColorResId == 0) {
+      spinnerColorResId = AppUtils.getThemedResId(context, androidx.appcompat.R.attr.colorAccent);
     }
 
-    public AppBarSwipeRefreshLayout(Context context, AttributeSet attrs) {
-        super(context, attrs);
-        applyThemedColors(this, context);
+    int bgColorResId =
+        AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorPrimaryContainer);
+    if (bgColorResId == 0) {
+      bgColorResId =
+          AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorSurface);
+    }
+    if (bgColorResId == 0) {
+      bgColorResId = AppUtils.getThemedResId(context, R.attr.colorCardBackground);
     }
 
-    /**
-     * Modernizes SwipeRefreshLayout indicator with Material 3 / themed tokens.
-     * Indicator spinner: colorSecondary -> fallback colorAccent.
-     * Indicator background: colorPrimaryContainer -> fallback colorSurface -> fallback colorCardBackground.
-     */
-    public static void applyThemedColors(@NonNull SwipeRefreshLayout swipeRefreshLayout, @NonNull Context context) {
-        int spinnerColorResId = AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorSecondary);
-        if (spinnerColorResId == 0) {
-            spinnerColorResId = AppUtils.getThemedResId(context, androidx.appcompat.R.attr.colorAccent);
-        }
-
-        int bgColorResId = AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorPrimaryContainer);
-        if (bgColorResId == 0) {
-            bgColorResId = AppUtils.getThemedResId(context, com.google.android.material.R.attr.colorSurface);
-        }
-        if (bgColorResId == 0) {
-            bgColorResId = AppUtils.getThemedResId(context, R.attr.colorCardBackground);
-        }
-
-        if (spinnerColorResId != 0) {
-            swipeRefreshLayout.setColorSchemeColors(ContextCompat.getColor(context, spinnerColorResId));
-        }
-        if (bgColorResId != 0) {
-            swipeRefreshLayout.setProgressBackgroundColorSchemeColor(ContextCompat.getColor(context, bgColorResId));
-        }
+    if (spinnerColorResId != 0) {
+      swipeRefreshLayout.setColorSchemeColors(ContextCompat.getColor(context, spinnerColorResId));
     }
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (getContext() instanceof Activity) {
-            mAppBar = (AppBarLayout) ((Activity) getContext()).findViewById(R.id.appbar);
-            if (mAppBar != null) {
-                mAppBar.addOnOffsetChangedListener(this);
-            }
-        }
+    if (bgColorResId != 0) {
+      swipeRefreshLayout.setProgressBackgroundColorSchemeColor(
+          ContextCompat.getColor(context, bgColorResId));
     }
+  }
 
-    @Override
-    protected void onDetachedFromWindow() {
-        if (mAppBar != null) {
-            mAppBar.removeOnOffsetChangedListener(this);
-            mAppBar = null;
-        }
-        super.onDetachedFromWindow();
+  @Override
+  protected void onAttachedToWindow() {
+    super.onAttachedToWindow();
+    if (getContext() instanceof Activity) {
+      mAppBar = (AppBarLayout) ((Activity) getContext()).findViewById(R.id.appbar);
+      if (mAppBar != null) {
+        mAppBar.addOnOffsetChangedListener(this);
+      }
     }
+  }
 
-    @Override
-    public void onOffsetChanged(AppBarLayout appBarLayout, int i) {
-        this.setEnabled(i == 0);
+  @Override
+  protected void onDetachedFromWindow() {
+    if (mAppBar != null) {
+      mAppBar.removeOnOffsetChangedListener(this);
+      mAppBar = null;
     }
+    super.onDetachedFromWindow();
+  }
+
+  @Override
+  public void onOffsetChanged(AppBarLayout appBarLayout, int i) {
+    this.setEnabled(i == 0);
+  }
 }

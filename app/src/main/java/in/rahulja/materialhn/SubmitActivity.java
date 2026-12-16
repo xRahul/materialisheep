@@ -33,8 +33,8 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import com.google.android.material.textfield.TextInputLayout;
 import in.rahulja.materialhn.accounts.UserServices;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import in.rahulja.materialhn.annotation.Synthetic;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.lang.ref.WeakReference;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -59,6 +59,7 @@ public class SubmitActivity extends ThemedActivity {
   private TextInputLayout mTitleLayout;
   private TextInputLayout mContentLayout;
   private boolean mSending;
+
   @Synthetic
   final OnBackPressedCallback mOnBackPressedCallback =
       new OnBackPressedCallback(false) {
@@ -67,7 +68,8 @@ public class SubmitActivity extends ThemedActivity {
           mAlertDialogBuilder
               .init(SubmitActivity.this)
               .setMessage(mSending ? R.string.confirm_no_waiting : R.string.confirm_no_submit)
-              .setNegativeButton(android.R.string.cancel, (dialog, which) -> updateBackPressedCallback())
+              .setNegativeButton(
+                  android.R.string.cancel, (dialog, which) -> updateBackPressedCallback())
               .setPositiveButton(
                   android.R.string.ok,
                   (dialog, which) -> {
@@ -261,12 +263,14 @@ public class SubmitActivity extends ThemedActivity {
   private void submit(boolean isUrl) {
     toggleControls(true);
     Toast.makeText(this, R.string.sending, Toast.LENGTH_SHORT).show();
-    AppUtils.addDisposable(mDisposables, mUserServices.submit(
-        this,
-        mTitleEditText.getText().toString(),
-        mContentEditText.getText().toString(),
-        isUrl,
-        new SubmitCallback(this)));
+    AppUtils.addDisposable(
+        mDisposables,
+        mUserServices.submit(
+            this,
+            mTitleEditText.getText().toString(),
+            mContentEditText.getText().toString(),
+            isUrl,
+            new SubmitCallback(this)));
   }
 
   @Override

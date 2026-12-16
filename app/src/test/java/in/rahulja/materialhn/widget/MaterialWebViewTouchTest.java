@@ -71,11 +71,10 @@ public class MaterialWebViewTouchTest {
   }
 
   /**
-   * Fake pager parent replicating RecyclerView 1.4.0 onInterceptTouchEvent:
-   * cumulative-from-DOWN |dx| > slop intercepts, no dy-dominance check.
-   * Real ViewGroup dispatch supplies disallow-intercept propagation, and
-   * motion-event splitting is disabled exactly as RecyclerView disables it.
-   * Minimal model only: no velocity, fling, or nested-scroll fidelity.
+   * Fake pager parent replicating RecyclerView 1.4.0 onInterceptTouchEvent: cumulative-from-DOWN
+   * |dx| > slop intercepts, no dy-dominance check. Real ViewGroup dispatch supplies
+   * disallow-intercept propagation, and motion-event splitting is disabled exactly as RecyclerView
+   * disables it. Minimal model only: no velocity, fling, or nested-scroll fidelity.
    */
   private static class FakePager extends FrameLayout {
     private final int touchSlop;
@@ -140,8 +139,9 @@ public class MaterialWebViewTouchTest {
     coords[0].x = x;
     coords[0].y = y;
     coords[0].pressure = 1f;
-    MotionEvent event = MotionEvent.obtain(
-        0, 0, MotionEvent.ACTION_MOVE, 1, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0);
+    MotionEvent event =
+        MotionEvent.obtain(
+            0, 0, MotionEvent.ACTION_MOVE, 1, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0);
     try {
       mWebView.onTouchEvent(event);
     } finally {
@@ -168,7 +168,8 @@ public class MaterialWebViewTouchTest {
   }
 
   private void dispatchTwoPointerMove(float firstX) {
-    MotionEvent event = obtainTwoPointer(MotionEvent.ACTION_MOVE, firstX, 102f, firstX + 140f, 102f);
+    MotionEvent event =
+        obtainTwoPointer(MotionEvent.ACTION_MOVE, firstX, 102f, firstX + 140f, 102f);
     try {
       mWebView.onTouchEvent(event);
     } finally {
@@ -196,8 +197,7 @@ public class MaterialWebViewTouchTest {
 
   // ACTION_POINTER_DOWN encodes the new pointer index in the action bits;
   // ACTION_MOVE / ACTION_POINTER_UP (index 0) need no masking.
-  private static MotionEvent obtainTwoPointer(
-      int action, float x0, float y0, float x1, float y1) {
+  private static MotionEvent obtainTwoPointer(int action, float x0, float y0, float x1, float y1) {
     MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[2];
     MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[2];
     for (int i = 0; i < 2; i++) {
@@ -209,9 +209,10 @@ public class MaterialWebViewTouchTest {
       coords[i].y = i == 0 ? y0 : y1;
       coords[i].pressure = 1f;
     }
-    int masked = action == MotionEvent.ACTION_POINTER_DOWN
-        ? action | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT)
-        : action;
+    int masked =
+        action == MotionEvent.ACTION_POINTER_DOWN
+            ? action | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+            : action;
     return MotionEvent.obtain(0, 0, masked, 2, props, coords, 0, 0, 1f, 1f, 0, 0, 0, 0);
   }
 
@@ -239,7 +240,8 @@ public class MaterialWebViewTouchTest {
 
     dispatchDown(100f, 100f);
 
-    assertTrue("last article page must keep the gesture from the pager on down",
+    assertTrue(
+        "last article page must keep the gesture from the pager on down",
         mParent.disallowIntercept);
   }
 
@@ -250,8 +252,7 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(40f, 102f);
 
-    assertTrue("right-to-left must never hand the gesture to the pager",
-        mParent.disallowIntercept);
+    assertTrue("right-to-left must never hand the gesture to the pager", mParent.disallowIntercept);
   }
 
   @Test
@@ -261,7 +262,8 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(180f, 102f);
 
-    assertFalse("horizontal-dominant left-to-right must release to comments tab",
+    assertFalse(
+        "horizontal-dominant left-to-right must release to comments tab",
         mParent.disallowIntercept);
   }
 
@@ -272,8 +274,7 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(160f, 300f);
 
-    assertTrue("mostly-vertical gesture must stay with the article",
-        mParent.disallowIntercept);
+    assertTrue("mostly-vertical gesture must stay with the article", mParent.disallowIntercept);
   }
 
   @Test
@@ -285,8 +286,8 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(105f, 300f);
 
-    assertTrue("retreating to vertical must actively reclaim from the pager",
-        mParent.disallowIntercept);
+    assertTrue(
+        "retreating to vertical must actively reclaim from the pager", mParent.disallowIntercept);
   }
 
   @Test
@@ -297,8 +298,8 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(180f, 102f);
 
-    assertTrue("website pan toward previous must win over pager release",
-        mParent.disallowIntercept);
+    assertTrue(
+        "website pan toward previous must win over pager release", mParent.disallowIntercept);
   }
 
   @Test
@@ -309,8 +310,7 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(20f, 102f);
 
-    assertTrue("website right-to-left pan must keep the gesture",
-        mParent.disallowIntercept);
+    assertTrue("website right-to-left pan must keep the gesture", mParent.disallowIntercept);
   }
 
   @Test
@@ -320,13 +320,11 @@ public class MaterialWebViewTouchTest {
 
     dispatchTwoPointerMove(220f);
 
-    assertTrue("pinch move must never release the gesture to the pager",
-        mParent.disallowIntercept);
+    assertTrue("pinch move must never release the gesture to the pager", mParent.disallowIntercept);
 
     dispatchMove(240f, 104f);
 
-    assertFalse("single-pointer move after pinch may release normally",
-        mParent.disallowIntercept);
+    assertFalse("single-pointer move after pinch may release normally", mParent.disallowIntercept);
   }
 
   @Test
@@ -338,8 +336,8 @@ public class MaterialWebViewTouchTest {
 
     dispatchPointerDown();
 
-    assertTrue("second finger down must reclaim the gesture from the pager",
-        mParent.disallowIntercept);
+    assertTrue(
+        "second finger down must reclaim the gesture from the pager", mParent.disallowIntercept);
   }
 
   @Test
@@ -349,8 +347,7 @@ public class MaterialWebViewTouchTest {
 
     dispatchPointerDownAt(100f, 100f, 300f, 110f);
 
-    assertTrue("second finger down must claim the gesture on any page",
-        mParent.disallowIntercept);
+    assertTrue("second finger down must claim the gesture on any page", mParent.disallowIntercept);
   }
 
   @Test
@@ -368,8 +365,8 @@ public class MaterialWebViewTouchTest {
     // Remaining finger (id 1) at (360, 110); dominant move toward previous.
     dispatchMoveAsPointer(1, 450f, 160f);
 
-    assertFalse("post-pinch toward-previous move must release to the pager",
-        mParent.disallowIntercept);
+    assertFalse(
+        "post-pinch toward-previous move must release to the pager", mParent.disallowIntercept);
   }
 
   @Test
@@ -384,8 +381,8 @@ public class MaterialWebViewTouchTest {
     // From the stale DOWN point it would look horizontal-dominant and release.
     // The remaining finger keeps its original pointer id (1).
     dispatchMoveAsPointer(1, 330f, 150f);
-    assertTrue("dx/dy must be measured from the remaining finger's lift point",
-        mParent.disallowIntercept);
+    assertTrue(
+        "dx/dy must be measured from the remaining finger's lift point", mParent.disallowIntercept);
 
     // A truly dominant move from the re-based point still releases.
     dispatchMoveAsPointer(1, 390f, 160f);
@@ -399,8 +396,7 @@ public class MaterialWebViewTouchTest {
 
     dispatchMove(200f, 100f);
 
-    assertTrue("first MOVE without DOWN adopts the finger and claims",
-        mParent.disallowIntercept);
+    assertTrue("first MOVE without DOWN adopts the finger and claims", mParent.disallowIntercept);
   }
 
   // ---- Hierarchy tests: real ViewGroup dispatch through a fake pager. ----
@@ -412,10 +408,14 @@ public class MaterialWebViewTouchTest {
     item.setMotionEventSplittingEnabled(false);
     mPagerWebView = new RecordingWebView(context);
     mPagerWebView.setBlockForwardSwipe(true);
-    item.addView(mPagerWebView, new FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    mPager.addView(item, new FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    item.addView(
+        mPagerWebView,
+        new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    mPager.addView(
+        item,
+        new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     int spec = View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY);
     mPager.measure(spec, spec);
     mPager.layout(0, 0, 400, 400);
@@ -456,8 +456,7 @@ public class MaterialWebViewTouchTest {
     dispatchToPager(singleEvent(MotionEvent.ACTION_DOWN, 200f, 200f));
     dispatchToPager(singleEvent(MotionEvent.ACTION_MOVE, 170f, 390f));
 
-    assertFalse("pager must not cancel a mostly-vertical scroll",
-        mPagerWebView.receivedCancel());
+    assertFalse("pager must not cancel a mostly-vertical scroll", mPagerWebView.receivedCancel());
     assertTrue("pager must stay idle", !mPager.dragging);
   }
 
@@ -484,8 +483,7 @@ public class MaterialWebViewTouchTest {
     dispatchToPager(singleEvent(MotionEvent.ACTION_MOVE, 150f, 115f));
     dispatchToPager(singleEvent(MotionEvent.ACTION_MOVE, 100f, 118f));
 
-    assertFalse("website pan must not be cancelled by the pager",
-        mPagerWebView.receivedCancel());
+    assertFalse("website pan must not be cancelled by the pager", mPagerWebView.receivedCancel());
     assertTrue("pager must stay idle", !mPager.dragging);
   }
 
@@ -497,15 +495,15 @@ public class MaterialWebViewTouchTest {
     dispatchToPager(obtainTwoPointer(MotionEvent.ACTION_MOVE, 250f, 102f, 390f, 102f));
     dispatchToPager(singleEvent(MotionEvent.ACTION_MOVE, 280f, 112f));
 
-    assertFalse("pinch must not hand the gesture to the pager next move",
-        mPagerWebView.receivedCancel());
+    assertFalse(
+        "pinch must not hand the gesture to the pager next move", mPagerWebView.receivedCancel());
     assertTrue("pager must stay idle", !mPager.dragging);
 
     // The single-pointer move above released during its own dispatch, so the
     // following move is the first one the pager may intercept.
     dispatchToPager(singleEvent(MotionEvent.ACTION_MOVE, 300f, 114f));
-    assertTrue("pager intercepts the move after the post-pinch release",
-        mPagerWebView.receivedCancel());
+    assertTrue(
+        "pager intercepts the move after the post-pinch release", mPagerWebView.receivedCancel());
     assertTrue("pager is dragging", mPager.dragging);
   }
 }

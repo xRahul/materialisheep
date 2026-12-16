@@ -18,24 +18,23 @@ package in.rahulja.materialhn.widget;
 
 import android.view.View;
 import android.widget.TextView;
-
 import in.rahulja.materialhn.R;
 
 public class ToggleItemViewHolder extends ItemRecyclerViewAdapter.ItemViewHolder {
-    View mToggleButton;
-    TextView mToggle;
-    View mLevel;
-    View mCommentHeader;
+  View mToggleButton;
+  TextView mToggle;
+  View mLevel;
+  View mCommentHeader;
 
-    ToggleItemViewHolder(View itemView) {
-        super(itemView);
-        mToggleButton = itemView.findViewById(R.id.button_toggle);
-        mToggle = (TextView) itemView.findViewById(R.id.toggle);
-        mLevel = itemView.findViewById(R.id.level);
-        mCommentHeader = itemView.findViewById(R.id.comment_header);
-    }
+  ToggleItemViewHolder(View itemView) {
+    super(itemView);
+    mToggleButton = itemView.findViewById(R.id.button_toggle);
+    mToggle = (TextView) itemView.findViewById(R.id.toggle);
+    mLevel = itemView.findViewById(R.id.level);
+    mCommentHeader = itemView.findViewById(R.id.comment_header);
+  }
 
-    ToggleItemViewHolder(View itemView, Object payload) {
-        super(itemView, payload);
-    }
+  ToggleItemViewHolder(View itemView, Object payload) {
+    super(itemView, payload);
+  }
 }

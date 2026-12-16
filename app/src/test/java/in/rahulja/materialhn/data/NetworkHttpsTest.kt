@@ -2,11 +2,11 @@ package `in`.rahulja.materialhn.data
 
 import `in`.rahulja.materialhn.accounts.UserServices
 import `in`.rahulja.materialhn.accounts.UserServicesClient
+import io.reactivex.rxjava3.schedulers.Schedulers
 import okhttp3.Call
+import okhttp3.Protocol
 import okhttp3.Request
 import okhttp3.Response
-import okhttp3.Protocol
-import java.net.HttpURLConnection
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -19,7 +19,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 import org.robolectric.RobolectricTestRunner
-import io.reactivex.rxjava3.schedulers.Schedulers
+import java.net.HttpURLConnection
 
 /**
  * Verifies that the application clients are configured to use HTTPS URLs.
@@ -33,14 +33,19 @@ class NetworkHttpsTest {
 
     @Mock
     lateinit var restServiceFactory: RestServiceFactory
+
     @Mock
     lateinit var sessionManager: SessionManager
+
     @Mock
     lateinit var favoriteManager: FavoriteManager
+
     @Mock
     lateinit var itemManager: ItemManager
+
     @Mock
     lateinit var callFactory: Call.Factory
+
     @Mock
     lateinit var call: Call
 
@@ -70,17 +75,11 @@ class NetworkHttpsTest {
         `when`(call.execute()).thenReturn(realResponse)
     }
 
-    private fun anyClass(): Class<*> {
-        return ArgumentMatchers.any(Class::class.java) ?: String::class.java
-    }
+    private fun anyClass(): Class<*> = ArgumentMatchers.any(Class::class.java) ?: String::class.java
 
-    private fun anyRequest(): Request {
-        return ArgumentMatchers.any(Request::class.java) ?: Request.Builder().url("https://github.com").build()
-    }
+    private fun anyRequest(): Request = ArgumentMatchers.any(Request::class.java) ?: Request.Builder().url("https://github.com").build()
 
-    private fun captureRequest(captor: ArgumentCaptor<Request>): Request {
-        return captor.capture() ?: Request.Builder().url("https://github.com").build()
-    }
+    private fun captureRequest(captor: ArgumentCaptor<Request>): Request = captor.capture() ?: Request.Builder().url("https://github.com").build()
 
     @Test
     fun hackerNewsClient_usesHttps() {

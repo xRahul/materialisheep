@@ -27,76 +27,74 @@ import android.view.View;
 import android.widget.TextView;
 
 public abstract class LinkTouchListener implements View.OnTouchListener {
-    @SuppressLint("ClickableViewAccessibility")
-    @Override
-    public boolean onTouch(View v, MotionEvent event) {
-        if (!(v instanceof TextView)) {
-            return false;
-        }
-        TextView widget = (TextView) v;
-        CharSequence text = widget.getText();
-        if (!(text instanceof Spanned)) {
-            return false;
-        }
-        Spannable spannable = text instanceof Spannable ? (Spannable) text : null;
+  @SuppressLint("ClickableViewAccessibility")
+  @Override
+  public boolean onTouch(View v, MotionEvent event) {
+    if (!(v instanceof TextView)) {
+      return false;
+    }
+    TextView widget = (TextView) v;
+    CharSequence text = widget.getText();
+    if (!(text instanceof Spanned)) {
+      return false;
+    }
+    Spannable spannable = text instanceof Spannable ? (Spannable) text : null;
 
-        int action = event.getAction();
-        if (action == MotionEvent.ACTION_UP ||
-                action == MotionEvent.ACTION_DOWN) {
-            int x = (int) event.getX();
-            int y = (int) event.getY();
+    int action = event.getAction();
+    if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_DOWN) {
+      int x = (int) event.getX();
+      int y = (int) event.getY();
 
-            x -= widget.getTotalPaddingLeft();
-            y -= widget.getTotalPaddingTop();
+      x -= widget.getTotalPaddingLeft();
+      y -= widget.getTotalPaddingTop();
 
-            x += widget.getScrollX();
-            y += widget.getScrollY();
+      x += widget.getScrollX();
+      y += widget.getScrollY();
 
-            Layout layout = widget.getLayout();
-            if (layout == null) {
-                return false;
-            }
-            int line = layout.getLineForVertical(y);
-            int off = layout.getOffsetForHorizontal(line, x);
-
-            // Ghost link check
-            if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) {
-                if (action == MotionEvent.ACTION_UP && spannable != null) {
-                    Selection.removeSelection(spannable);
-                }
-                return false;
-            }
-
-            ClickableSpan[] links = ((Spanned) text).getSpans(off, off, ClickableSpan.class);
-
-            if (links.length != 0) {
-                ClickableSpan link = links[0];
-                if (action == MotionEvent.ACTION_UP) {
-                    if (spannable != null) {
-                        Selection.removeSelection(spannable);
-                    }
-                    onLinkClick(widget, link);
-                } else { // DOWN
-                    if (spannable != null) {
-                        Selection.setSelection(spannable,
-                                ((Spanned) text).getSpanStart(link),
-                                ((Spanned) text).getSpanEnd(link));
-                    }
-                }
-                return true;
-            } else {
-                if (spannable != null) {
-                    Selection.removeSelection(spannable);
-                }
-            }
-        } else if (action == MotionEvent.ACTION_CANCEL) {
-            if (spannable != null) {
-                Selection.removeSelection(spannable);
-            }
-        }
-
+      Layout layout = widget.getLayout();
+      if (layout == null) {
         return false;
+      }
+      int line = layout.getLineForVertical(y);
+      int off = layout.getOffsetForHorizontal(line, x);
+
+      // Ghost link check
+      if (x < layout.getLineLeft(line) || x > layout.getLineRight(line)) {
+        if (action == MotionEvent.ACTION_UP && spannable != null) {
+          Selection.removeSelection(spannable);
+        }
+        return false;
+      }
+
+      ClickableSpan[] links = ((Spanned) text).getSpans(off, off, ClickableSpan.class);
+
+      if (links.length != 0) {
+        ClickableSpan link = links[0];
+        if (action == MotionEvent.ACTION_UP) {
+          if (spannable != null) {
+            Selection.removeSelection(spannable);
+          }
+          onLinkClick(widget, link);
+        } else { // DOWN
+          if (spannable != null) {
+            Selection.setSelection(
+                spannable, ((Spanned) text).getSpanStart(link), ((Spanned) text).getSpanEnd(link));
+          }
+        }
+        return true;
+      } else {
+        if (spannable != null) {
+          Selection.removeSelection(spannable);
+        }
+      }
+    } else if (action == MotionEvent.ACTION_CANCEL) {
+      if (spannable != null) {
+        Selection.removeSelection(spannable);
+      }
     }
 
-    public abstract void onLinkClick(TextView widget, ClickableSpan span);
+    return false;
+  }
+
+  public abstract void onLinkClick(TextView widget, ClickableSpan span);
 }

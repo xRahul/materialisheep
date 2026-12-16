@@ -72,8 +72,10 @@ class AccountSecurityTest {
         prefs.edit().putString("pwd_$username", android.util.Base64.encodeToString(ByteArray(4), android.util.Base64.NO_WRAP)).apply()
 
         assertNull(AccountSecurity.getPassword(context, username))
-        assertNull("truncated payload must be dropped",
-            prefs.getString("pwd_$username", null))
+        assertNull(
+            "truncated payload must be dropped",
+            prefs.getString("pwd_$username", null),
+        )
     }
 
     @Test
@@ -86,8 +88,10 @@ class AccountSecurityTest {
         prefs.edit().putString("pwd_$username", tampered).commit()
 
         assertNull(AccountSecurity.getPassword(context, username))
-        assertNull("undecryptable ciphertext must be dropped",
-            prefs.getString("pwd_$username", null))
+        assertNull(
+            "undecryptable ciphertext must be dropped",
+            prefs.getString("pwd_$username", null),
+        )
     }
 
     @Test

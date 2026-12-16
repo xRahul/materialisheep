@@ -159,7 +159,8 @@ public class CacheableWebView extends MaterialWebView {
           String canonicalFile = file.getCanonicalPath();
           if (canonicalFile.startsWith(canonicalCache) && canonicalFile.endsWith(CACHE_EXTENSION)) {
             String mimeType = MimeTypeMap.getSingleton().getMimeTypeFromExtension("mht");
-            return new WebResourceResponse(mimeType != null ? mimeType : "message/rfc822", "UTF-8", new FileInputStream(file));
+            return new WebResourceResponse(
+                mimeType != null ? mimeType : "message/rfc822", "UTF-8", new FileInputStream(file));
           }
         } catch (IOException e) {
           // ignore

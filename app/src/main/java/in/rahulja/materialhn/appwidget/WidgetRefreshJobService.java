@@ -22,11 +22,10 @@ import android.app.job.JobService;
 public class WidgetRefreshJobService extends JobService {
   @Override
   public boolean onStartJob(JobParameters jobParameters) {
-    new Thread(
-            () ->
-                WidgetProvider.runSafely(
-                    () -> new WidgetHelper(this).refresh(jobParameters.getJobId()),
-                    () -> jobFinished(jobParameters, false)))
+    new Thread(() ->
+        WidgetProvider.runSafely(
+            () -> new WidgetHelper(this).refresh(jobParameters.getJobId()),
+            () -> jobFinished(jobParameters, false)))
         .start();
     return true;
   }

@@ -18,73 +18,72 @@ package in.rahulja.materialhn.data;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
+import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
-import android.text.TextUtils;
-
+import in.rahulja.materialhn.DataModule;
+import in.rahulja.materialhn.MaterialisticApplication;
 import java.util.HashMap;
 import java.util.Map;
-
 import javax.inject.Inject;
 import javax.inject.Named;
 
-import in.rahulja.materialhn.DataModule;
-import in.rahulja.materialhn.MaterialisticApplication;
-
-/**
- * A {@link JobService} that syncs items.
- */
+/** A {@link JobService} that syncs items. */
 public class ItemSyncJobService extends JobService {
-    @Inject
-    RestServiceFactory mFactory;
-    @Inject
-    ReadabilityClient mReadabilityClient;
-    @Inject
-    @Named(DataModule.HN)
-    ItemManager mItemManager;
-    @Inject
-    SyncQueueDao mSyncQueueDao;
-    @Inject
-    @Named(DataModule.IO_THREAD)
-    io.reactivex.rxjava3.core.Scheduler mIoScheduler;
-    private final Map<String, SyncDelegate> mSyncDelegates = new HashMap<>();
+  @Inject RestServiceFactory mFactory;
+  @Inject ReadabilityClient mReadabilityClient;
 
-    @Override
-    public void onCreate() {
-        super.onCreate();
-        ((MaterialisticApplication) getApplication()).applicationComponent.inject(this);
-    }
+  @Inject
+  @Named(DataModule.HN)
+  ItemManager mItemManager;
 
-    @Override
-    public boolean onStartJob(JobParameters jobParameters) {
-        String jobId = String.valueOf(jobParameters.getJobId());
-        SyncDelegate syncDelegate = createSyncDelegate();
-        if (mSyncDelegates.containsKey(jobId)) {
-            mSyncDelegates.remove(jobId).stopSync();
-        }
-        mSyncDelegates.put(jobId, syncDelegate);
-        syncDelegate.subscribe(token -> {
-            if (TextUtils.equals(jobId, token) || (token == null && TextUtils.isEmpty(new SyncDelegate.Job(jobParameters.getExtras()).id))) {
-                jobFinished(jobParameters, false);
-                mSyncDelegates.remove(jobId);
-            }
-        });
-        syncDelegate.performSync(new SyncDelegate.Job(jobParameters.getExtras()));
-        return true;
-    }
+  @Inject SyncQueueDao mSyncQueueDao;
 
-    @Override
-    public boolean onStopJob(JobParameters jobParameters) {
-        String key = String.valueOf(jobParameters.getJobId());
-        if (mSyncDelegates.containsKey(key)) {
-            mSyncDelegates.remove(key).stopSync();
-        }
-        return true;
-    }
+  @Inject
+  @Named(DataModule.IO_THREAD)
+  io.reactivex.rxjava3.core.Scheduler mIoScheduler;
 
-    @VisibleForTesting
-    @NonNull
-    SyncDelegate createSyncDelegate() {
-        return new SyncDelegate(this, mFactory, mItemManager, mReadabilityClient, mSyncQueueDao, mIoScheduler);
+  private final Map<String, SyncDelegate> mSyncDelegates = new HashMap<>();
+
+  @Override
+  public void onCreate() {
+    super.onCreate();
+    ((MaterialisticApplication) getApplication()).applicationComponent.inject(this);
+  }
+
+  @Override
+  public boolean onStartJob(JobParameters jobParameters) {
+    String jobId = String.valueOf(jobParameters.getJobId());
+    SyncDelegate syncDelegate = createSyncDelegate();
+    if (mSyncDelegates.containsKey(jobId)) {
+      mSyncDelegates.remove(jobId).stopSync();
     }
+    mSyncDelegates.put(jobId, syncDelegate);
+    syncDelegate.subscribe(token -> {
+      if (TextUtils.equals(jobId, token)
+          || (token == null
+              && TextUtils.isEmpty(new SyncDelegate.Job(jobParameters.getExtras()).id))) {
+        jobFinished(jobParameters, false);
+        mSyncDelegates.remove(jobId);
+      }
+    });
+    syncDelegate.performSync(new SyncDelegate.Job(jobParameters.getExtras()));
+    return true;
+  }
+
+  @Override
+  public boolean onStopJob(JobParameters jobParameters) {
+    String key = String.valueOf(jobParameters.getJobId());
+    if (mSyncDelegates.containsKey(key)) {
+      mSyncDelegates.remove(key).stopSync();
+    }
+    return true;
+  }
+
+  @VisibleForTesting
+  @NonNull
+  SyncDelegate createSyncDelegate() {
+    return new SyncDelegate(
+        this, mFactory, mItemManager, mReadabilityClient, mSyncQueueDao, mIoScheduler);
+  }
 }

@@ -17,20 +17,19 @@
 package in.rahulja.materialhn.widget;
 
 import android.content.Context;
-import androidx.appcompat.widget.AppCompatTextView;
 import android.util.AttributeSet;
-
+import androidx.appcompat.widget.AppCompatTextView;
 import in.rahulja.materialhn.MaterialisticApplication;
 
 public class TextView extends AppCompatTextView {
-    public TextView(Context context, AttributeSet attrs) {
-        this(context, attrs, 0);
-    }
+  public TextView(Context context, AttributeSet attrs) {
+    this(context, attrs, 0);
+  }
 
-    public TextView(Context context, AttributeSet attrs, int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
-        if (!isInEditMode()) {
-            setTypeface(MaterialisticApplication.getTypeface(getContext()));
-        }
+  public TextView(Context context, AttributeSet attrs, int defStyleAttr) {
+    super(context, attrs, defStyleAttr);
+    if (!isInEditMode()) {
+      setTypeface(MaterialisticApplication.getTypeface(getContext()));
     }
+  }
 }

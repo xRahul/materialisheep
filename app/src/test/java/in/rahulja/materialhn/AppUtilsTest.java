@@ -11,33 +11,30 @@ import static org.mockito.Mockito.when;
 
 import android.accounts.Account;
 import android.accounts.AccountManager;
-import androidx.core.util.Pair;
-import in.rahulja.materialhn.accounts.AccountSecurity;
-
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
-import android.graphics.Point;
 import android.graphics.Rect;
 import android.net.ConnectivityManager;
 import android.text.format.DateUtils;
-import android.view.Display;
+import android.view.ContextThemeWrapper;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
+import android.widget.FrameLayout;
+import androidx.core.util.Pair;
 import androidx.test.core.app.ApplicationProvider;
+import com.google.android.material.snackbar.Snackbar;
+import in.rahulja.materialhn.accounts.AccountSecurity;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
-import org.robolectric.annotation.Config;
-import android.view.ContextThemeWrapper;
-import android.widget.FrameLayout;
-import com.google.android.material.snackbar.Snackbar;
 import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowConnectivityManager;
 import org.robolectric.shadows.ShadowToast;
 
@@ -73,13 +70,13 @@ public class AppUtilsTest {
 
   @Test
   public void testAbortedErrorDetection() {
-    android.webkit.WebResourceError aborted = org.mockito.Mockito.mock(
-        android.webkit.WebResourceError.class);
+    android.webkit.WebResourceError aborted =
+        org.mockito.Mockito.mock(android.webkit.WebResourceError.class);
     org.mockito.Mockito.when(aborted.getErrorCode()).thenReturn(-3);
     org.mockito.Mockito.when(aborted.getDescription()).thenReturn("net::ERR_ABORTED");
 
-    android.webkit.WebResourceError failed = org.mockito.Mockito.mock(
-        android.webkit.WebResourceError.class);
+    android.webkit.WebResourceError failed =
+        org.mockito.Mockito.mock(android.webkit.WebResourceError.class);
     org.mockito.Mockito.when(failed.getErrorCode()).thenReturn(-2);
     org.mockito.Mockito.when(failed.getDescription()).thenReturn("net::ERR_NAME_NOT_RESOLVED");
 
@@ -90,8 +87,7 @@ public class AppUtilsTest {
 
   @Test
   public void testWrapHtmlUpgradesInsecureRequests() {
-    String html = AppUtils.wrapHtml(
-        ApplicationProvider.getApplicationContext(), "<p>reader</p>");
+    String html = AppUtils.wrapHtml(ApplicationProvider.getApplicationContext(), "<p>reader</p>");
 
     assertTrue(
         "reader HTML must declare upgrade-insecure-requests",
@@ -108,7 +104,8 @@ public class AppUtilsTest {
     intent.putExtra(android.os.BatteryManager.EXTRA_LEVEL, 50);
     intent.putExtra(android.os.BatteryManager.EXTRA_SCALE, 100);
     intent.putExtra(
-        android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_DISCHARGING);
+        android.os.BatteryManager.EXTRA_STATUS,
+        android.os.BatteryManager.BATTERY_STATUS_DISCHARGING);
     context.sendStickyBroadcast(intent);
     assertFalse(AppUtils.isLowBattery(context));
 
@@ -147,8 +144,7 @@ public class AppUtilsTest {
     android.net.Network activeNetwork = connectivityManager.getActiveNetwork();
     if (activeNetwork != null) {
       android.net.NetworkCapabilities caps = new android.net.NetworkCapabilities();
-      Shadows.shadowOf(caps)
-          .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
+      Shadows.shadowOf(caps).addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET);
       shadowConnectivityManager.setNetworkCapabilities(activeNetwork, caps);
     }
     assertTrue(AppUtils.hasConnection(context));
@@ -239,26 +235,30 @@ public class AppUtilsTest {
 
   @Test
   public void testGetDataUriId_acceptsHackerNewsLinks() {
-    Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://news.ycombinator.com/item?id=42"));
+    Intent intent =
+        new Intent(
+            Intent.ACTION_VIEW, android.net.Uri.parse("https://news.ycombinator.com/item?id=42"));
     assertEquals("42", AppUtils.getDataUriId(intent, "id"));
   }
 
   @Test
   public void testGetDataUriId_rejectsForeignHosts() {
-    Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://evil.example/?id=42"));
+    Intent intent =
+        new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://evil.example/?id=42"));
     assertNull(AppUtils.getDataUriId(intent, "id"));
   }
 
   @Test
   public void testGetDataUriId_rejectsNonWebSchemes() {
-    Intent intent = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("javascript:alert(1)//?id=42"));
+    Intent intent =
+        new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("javascript:alert(1)//?id=42"));
     assertNull(AppUtils.getDataUriId(intent, "id"));
   }
 
   @Test
   public void testGetDataUriId_acceptsOwnScheme() {
-    Intent intent = new Intent(Intent.ACTION_VIEW,
-        android.net.Uri.parse("in.rahulja.materialhn://item/42"));
+    Intent intent =
+        new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("in.rahulja.materialhn://item/42"));
     assertEquals("42", AppUtils.getDataUriId(intent, "id"));
   }
 
@@ -300,12 +300,14 @@ public class AppUtilsTest {
   @Test
   public void testMakeSendIntentChooser() {
     Context context = ApplicationProvider.getApplicationContext();
-    android.net.Uri testUri = android.net.Uri.parse("content://in.rahulja.materialhn.fileprovider/saved/bookmarks.html");
+    android.net.Uri testUri =
+        android.net.Uri.parse("content://in.rahulja.materialhn.fileprovider/saved/bookmarks.html");
 
     Intent chooser = AppUtils.makeSendIntentChooser(context, testUri);
     assertNotNull(chooser);
     assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
-    assertEquals(context.getString(R.string.share_file), chooser.getStringExtra(Intent.EXTRA_TITLE));
+    assertEquals(
+        context.getString(R.string.share_file), chooser.getStringExtra(Intent.EXTRA_TITLE));
 
     Intent target = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
     assertNotNull(target);
@@ -313,7 +315,8 @@ public class AppUtilsTest {
     assertEquals("text/plain", target.getType());
     assertTrue((target.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
 
-    java.util.ArrayList<android.net.Uri> streams = target.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+    java.util.ArrayList<android.net.Uri> streams =
+        target.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
     assertNotNull(streams);
     assertEquals(1, streams.size());
     assertEquals(testUri, streams.get(0));
@@ -333,34 +336,40 @@ public class AppUtilsTest {
     assertNull(AppUtils.showSnackbar(null, "Message", Snackbar.LENGTH_SHORT));
     assertNull(AppUtils.showSnackbar(null, anchorView, "Message", Snackbar.LENGTH_SHORT));
     assertNull(AppUtils.showSnackbarWithUndo(null, R.string.voted, R.string.undo, () -> {}));
-    assertNull(AppUtils.showSnackbarWithUndo(null, anchorView, R.string.voted, R.string.undo, () -> {}));
+    assertNull(
+        AppUtils.showSnackbarWithUndo(null, anchorView, R.string.voted, R.string.undo, () -> {}));
   }
 
   @Test
   public void testShowSnackbar_withAnchorView_setsAnchorCorrectly() {
-    Context context = new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme);
+    Context context =
+        new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme);
     FrameLayout parent = new FrameLayout(context);
     View view = new View(context);
     View anchorView = new View(context);
     parent.addView(view);
     parent.addView(anchorView);
 
-    Snackbar snackbarText = AppUtils.showSnackbar(view, anchorView, "Test Message", Snackbar.LENGTH_SHORT);
+    Snackbar snackbarText =
+        AppUtils.showSnackbar(view, anchorView, "Test Message", Snackbar.LENGTH_SHORT);
     assertNotNull(snackbarText);
     assertEquals(anchorView, snackbarText.getAnchorView());
 
-    Snackbar snackbarRes = AppUtils.showSnackbar(view, anchorView, R.string.voted, Snackbar.LENGTH_SHORT);
+    Snackbar snackbarRes =
+        AppUtils.showSnackbar(view, anchorView, R.string.voted, Snackbar.LENGTH_SHORT);
     assertNotNull(snackbarRes);
     assertEquals(anchorView, snackbarRes.getAnchorView());
 
-    Snackbar snackbarUndo = AppUtils.showSnackbarWithUndo(view, anchorView, R.string.voted, R.string.undo, () -> {});
+    Snackbar snackbarUndo =
+        AppUtils.showSnackbarWithUndo(view, anchorView, R.string.voted, R.string.undo, () -> {});
     assertNotNull(snackbarUndo);
     assertEquals(anchorView, snackbarUndo.getAnchorView());
   }
 
   @Test
   public void testShowSnackbar_withoutAnchorView_anchorIsNull() {
-    Context context = new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme);
+    Context context =
+        new ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme);
     FrameLayout parent = new FrameLayout(context);
     View view = new View(context);
     parent.addView(view);
@@ -373,9 +382,9 @@ public class AppUtilsTest {
     assertNotNull(snackbarRes);
     assertNull(snackbarRes.getAnchorView());
 
-    Snackbar snackbarUndo = AppUtils.showSnackbarWithUndo(view, R.string.voted, R.string.undo, () -> {});
+    Snackbar snackbarUndo =
+        AppUtils.showSnackbarWithUndo(view, R.string.voted, R.string.undo, () -> {});
     assertNotNull(snackbarUndo);
     assertNull(snackbarUndo.getAnchorView());
   }
 }
-

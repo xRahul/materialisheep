@@ -19,9 +19,9 @@ object CodeBlockFormatter {
     // Common programming keywords across Java, Kotlin, JS/TS, Python, Rust, Go, SQL, C/C++
     private val KEYWORD_PATTERN = Pattern.compile(
         "\\b(val|var|fun|function|const|let|if|else|return|class|interface|object|" +
-        "import|export|package|def|async|await|struct|impl|pub|fn|type|SELECT|FROM|" +
-        "WHERE|INSERT|UPDATE|DELETE|JOIN|public|private|protected|static|final|" +
-        "true|false|null|nil|None)\\b"
+            "import|export|package|def|async|await|struct|impl|pub|fn|type|SELECT|FROM|" +
+            "WHERE|INSERT|UPDATE|DELETE|JOIN|public|private|protected|static|final|" +
+            "true|false|null|nil|None)\\b",
     )
 
     // Code background color (subtle dark tint with alpha)
@@ -29,7 +29,7 @@ object CodeBlockFormatter {
 
     // Keyword highlight colors tailored for WCAG AA ≥ 4.5:1 contrast
     private const val KEYWORD_COLOR_LIGHT = 0xFF00796B.toInt() // Teal 700 (5.32:1 on white)
-    private const val KEYWORD_COLOR_DARK = 0xFF4DB6AC.toInt()  // Teal 300 (10.5:1 on black)
+    private const val KEYWORD_COLOR_DARK = 0xFF4DB6AC.toInt() // Teal 300 (10.5:1 on black)
 
     /**
      * Converts <pre><code> and <code> tags to <tt> tags so that Android's Html.fromHtml
@@ -80,7 +80,7 @@ object CodeBlockFormatter {
                         BackgroundColorSpan(CODE_BG_COLOR),
                         start,
                         end,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
 
                     // Apply keyword syntax highlights within the code span
@@ -93,13 +93,13 @@ object CodeBlockFormatter {
                             ForegroundColorSpan(keywordColor),
                             keywordStart,
                             keywordEnd,
-                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                         spannable.setSpan(
                             StyleSpan(Typeface.BOLD),
                             keywordStart,
                             keywordEnd,
-                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                     }
                 }
@@ -109,4 +109,3 @@ object CodeBlockFormatter {
         return spannable
     }
 }
-

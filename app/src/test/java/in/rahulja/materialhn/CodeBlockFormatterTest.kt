@@ -88,5 +88,3 @@ class CodeBlockFormatterTest {
         assertEquals(0xFF4DB6AC.toInt(), darkFg.foregroundColor)
     }
 }
-
-

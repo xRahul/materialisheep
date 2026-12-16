@@ -4,8 +4,8 @@ import io.reactivex.rxjava3.schedulers.Schedulers
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
-import org.mockito.Mockito.verify
 import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.MockitoAnnotations
 
@@ -13,8 +13,10 @@ class FavoriteManagerLazyTest {
 
     @Mock
     lateinit var localCache: LocalCache
+
     @Mock
     lateinit var savedStoriesDao: SavedStoriesDao
+
     @Mock
     lateinit var database: MaterialisticDatabase
 

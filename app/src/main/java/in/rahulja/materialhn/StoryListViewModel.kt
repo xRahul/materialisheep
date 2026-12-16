@@ -18,14 +18,14 @@ import kotlinx.coroutines.withContext
 
 class StoryListViewModel(
     private val itemManager: ItemManager,
-    private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     data class StoryState(
         val previous: List<Item>? = null,
         val current: List<Item>? = null,
         val isLoading: Boolean = false,
-        val error: Throwable? = null
+        val error: Throwable? = null,
     )
 
     private val _stories = MutableStateFlow(StoryState())
@@ -64,7 +64,7 @@ class StoryListViewModel(
                         previous = currentState.current,
                         current = itemsList,
                         isLoading = false,
-                        error = null
+                        error = null,
                     )
                 }
             } catch (e: Exception) {
@@ -82,7 +82,7 @@ class StoryListViewModel(
 
     class Factory(
         private val itemManager: ItemManager,
-        private val ioDispatcher: CoroutineDispatcher
+        private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

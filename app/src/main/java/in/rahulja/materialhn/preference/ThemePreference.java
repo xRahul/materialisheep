@@ -101,15 +101,14 @@ public class ThemePreference extends Preference {
       final String value = BUTTONS.valueAt(i);
       View button = holder.findViewById(buttonId);
       button.setClickable(true);
-      button.setOnClickListener(
-          v -> {
-            mSelectedTheme = value;
-            if (shouldDisableDependents()) {
-              Preferences.Theme.disableAutoDayNight(getContext());
-            }
-            setSummary(VALUES.get(value).summary);
-            persistString(value);
-          });
+      button.setOnClickListener(v -> {
+        mSelectedTheme = value;
+        if (shouldDisableDependents()) {
+          Preferences.Theme.disableAutoDayNight(getContext());
+        }
+        setSummary(VALUES.get(value).summary);
+        persistString(value);
+      });
     }
   }
 

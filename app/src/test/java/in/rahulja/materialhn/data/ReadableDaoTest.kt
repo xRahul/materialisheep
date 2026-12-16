@@ -57,8 +57,8 @@ class ReadableDaoTest {
         // Items 2..7 deleted (6 items).
         assertEquals(6, deletedCount)
         assertNotNull(readableDao.selectByItemId("1")) // preserved because it is saved
-        assertNull(readableDao.selectByItemId("2"))   // pruned
-        assertNull(readableDao.selectByItemId("7"))   // pruned
+        assertNull(readableDao.selectByItemId("2")) // pruned
+        assertNull(readableDao.selectByItemId("7")) // pruned
         assertNotNull(readableDao.selectByItemId("8")) // preserved by limit
         assertNotNull(readableDao.selectByItemId("9")) // preserved by limit
         assertNotNull(readableDao.selectByItemId("10")) // preserved by limit

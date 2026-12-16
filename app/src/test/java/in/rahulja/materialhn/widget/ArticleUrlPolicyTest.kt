@@ -30,11 +30,11 @@ class ArticleUrlPolicyTest {
     fun explicitPlaintextPortIsDropped() {
         assertEquals(
             "https://example.com/a",
-            ArticleUrlPolicy.upgradeToHttps("http://example.com:80/a")
+            ArticleUrlPolicy.upgradeToHttps("http://example.com:80/a"),
         )
         assertEquals(
             "https://example.com:8080/a",
-            ArticleUrlPolicy.upgradeToHttps("http://example.com:8080/a")
+            ArticleUrlPolicy.upgradeToHttps("http://example.com:8080/a"),
         )
     }
 

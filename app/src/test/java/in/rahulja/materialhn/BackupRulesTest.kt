@@ -11,8 +11,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [Build.VERSION_CODES.S])
 class BackupRulesTest {
 
-    private fun resource(name: String): String =
-        java.io.File("src/main/res/xml/$name").readText()
+    private fun resource(name: String): String = java.io.File("src/main/res/xml/$name").readText()
 
     @Test
     fun `credentials and webview data are excluded from cloud backup and transfer`() {

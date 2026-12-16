@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
 
 class ThreadPreviewViewModel(
     private val itemManager: ItemReader,
-    private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _items = MutableStateFlow<List<Item>>(emptyList())
@@ -42,7 +42,7 @@ class ThreadPreviewViewModel(
                     if (parent == null) {
                         val parentId = current.parent
                         if (!parentId.isNullOrEmpty() && parentId != "0") {
-                             parent = itemManager.getItem(parentId, ItemManager.MODE_DEFAULT)
+                            parent = itemManager.getItem(parentId, ItemManager.MODE_DEFAULT)
                         }
                     }
                     current = parent
@@ -57,7 +57,7 @@ class ThreadPreviewViewModel(
 
     class Factory(
         private val itemManager: ItemReader,
-        private val ioDispatcher: CoroutineDispatcher
+        private val ioDispatcher: CoroutineDispatcher,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {

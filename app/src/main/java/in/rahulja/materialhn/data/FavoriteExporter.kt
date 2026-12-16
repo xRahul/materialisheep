@@ -24,16 +24,12 @@ object FavoriteExporter {
         return array.toString(2)
     }
 
-    private fun escapeHtml(url: String): String {
-        return url.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-    }
+    private fun escapeHtml(url: String): String = url.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
 
-    private fun escapeMarkdownUrl(url: String): String {
-        return url.replace(")", "\\)")
-    }
+    private fun escapeMarkdownUrl(url: String): String = url.replace(")", "\\)")
 
     @JvmStatic
     fun toMarkdown(favorites: List<WebItem>): String {

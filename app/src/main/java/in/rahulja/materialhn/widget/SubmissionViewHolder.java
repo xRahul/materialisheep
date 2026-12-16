@@ -18,15 +18,14 @@ package in.rahulja.materialhn.widget;
 
 import android.view.View;
 import android.widget.TextView;
-
 import in.rahulja.materialhn.R;
 
 public class SubmissionViewHolder extends ItemRecyclerViewAdapter.ItemViewHolder {
-    final TextView mTitleTextView;
+  final TextView mTitleTextView;
 
-    public SubmissionViewHolder(View itemView) {
-        super(itemView);
-        mTitleTextView = (android.widget.TextView) itemView.findViewById(R.id.title);
-        mCommentButton.setText(R.string.view_story);
-    }
+  public SubmissionViewHolder(View itemView) {
+    super(itemView);
+    mTitleTextView = (android.widget.TextView) itemView.findViewById(R.id.title);
+    mCommentButton.setText(R.string.view_story);
+  }
 }

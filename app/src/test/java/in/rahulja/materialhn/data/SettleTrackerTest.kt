@@ -21,7 +21,7 @@ class SettleTrackerTest {
         for (i in 1..9) {
             assertFalse(
                 "growing page must not settle at ${i * 400}ms",
-                tracker.record(i * 100, elapsedMs = i * 400L)
+                tracker.record(i * 100, elapsedMs = i * 400L),
             )
         }
     }

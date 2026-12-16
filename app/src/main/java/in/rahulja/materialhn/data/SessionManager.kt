@@ -37,18 +37,18 @@ import javax.inject.Singleton
 class SessionManager(
     private val ioDispatcher: CoroutineDispatcher,
     private val cache: LocalCache,
-    private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
 ) {
 
     @Inject
     constructor(
         @Named(DataModule.IO_THREAD)
         ioScheduler: Scheduler,
-        cache: LocalCache
+        cache: LocalCache,
     ) : this(
         Dispatchers.IO,
         cache,
-        CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO),
     )
 
     /**

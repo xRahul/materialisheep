@@ -18,116 +18,118 @@ package in.rahulja.materialhn;
 
 import android.graphics.Color;
 import android.os.Bundle;
-import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.Toolbar;
 import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.ProgressBar;
-
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.widget.Toolbar;
 import in.rahulja.materialhn.widget.AdBlockWebViewClient;
 import in.rahulja.materialhn.widget.CacheableWebView;
 
-/**
- * An activity that displays a web page in offline mode.
- */
+/** An activity that displays a web page in offline mode. */
 public class OfflineWebActivity extends ThemedActivity {
-    static final String EXTRA_URL = OfflineWebActivity.class.getName() + ".EXTRA_URL";
-    private WebView mWebView;
-    private final OnBackPressedCallback mBackPressedCallback = new OnBackPressedCallback(false) {
+  static final String EXTRA_URL = OfflineWebActivity.class.getName() + ".EXTRA_URL";
+  private WebView mWebView;
+  private final OnBackPressedCallback mBackPressedCallback =
+      new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
-            if (mWebView != null && mWebView.canGoBack()) {
-                mWebView.goBack();
-                updateBackPressedCallback();
-            }
+          if (mWebView != null && mWebView.canGoBack()) {
+            mWebView.goBack();
+            updateBackPressedCallback();
+          }
         }
-    };
+      };
 
-    private void updateBackPressedCallback() {
-        mBackPressedCallback.setEnabled(mWebView != null && mWebView.canGoBack());
+  private void updateBackPressedCallback() {
+    mBackPressedCallback.setEnabled(mWebView != null && mWebView.canGoBack());
+  }
+
+  /**
+   * Called when the activity is first created.
+   *
+   * @param savedInstanceState If the activity is being re-initialized after previously being shut
+   *     down then this Bundle contains the data it most recently supplied in {@link
+   *     #onSaveInstanceState(Bundle)}. Otherwise it is null.
+   */
+  @SuppressWarnings("ConstantConditions")
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    ((MaterialisticApplication) getApplication()).applicationComponent.inject(this);
+    String url = getIntent().getStringExtra(EXTRA_URL);
+    if (TextUtils.isEmpty(url)) {
+      finish();
+      return;
     }
+    setTitle(url);
+    setContentView(R.layout.activity_offline_web);
+    Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
+    toolbar.setOnClickListener(v -> {
+      if (mWebView != null) {
+        mWebView.pageUp(true);
+      }
+    });
+    setSupportActionBar(toolbar);
+    getSupportActionBar()
+        .setDisplayOptions(
+            ActionBar.DISPLAY_SHOW_HOME
+                | ActionBar.DISPLAY_HOME_AS_UP
+                | ActionBar.DISPLAY_SHOW_TITLE);
+    getSupportActionBar().setSubtitle(R.string.offline);
+    final ProgressBar progressBar = (ProgressBar) findViewById(R.id.progress);
+    mWebView = (WebView) findViewById(R.id.web_view);
+    mWebView.setBackgroundColor(Color.TRANSPARENT);
+    mWebView.setWebViewClient(
+        new AdBlockWebViewClient(Preferences.adBlockEnabled(this)) {
+          @Override
+          public void onPageFinished(WebView view, String url) {
+            setTitle(view.getTitle());
+            updateBackPressedCallback();
+          }
 
-    /**
-     * Called when the activity is first created.
-     *
-     * @param savedInstanceState If the activity is being re-initialized after
-     *                           previously being shut down then this Bundle contains the data it most
-     *                           recently supplied in {@link #onSaveInstanceState(Bundle)}.
-     *                           Otherwise it is null.
-     */
-    @SuppressWarnings("ConstantConditions")
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        ((MaterialisticApplication) getApplication()).applicationComponent.inject(this);
-        String url = getIntent().getStringExtra(EXTRA_URL);
-        if (TextUtils.isEmpty(url)) {
-            finish();
-            return;
-        }
-        setTitle(url);
-        setContentView(R.layout.activity_offline_web);
-        Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
-        toolbar.setOnClickListener(v -> {
-            if (mWebView != null) {
-                mWebView.pageUp(true);
-            }
+          @Override
+          public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            super.doUpdateVisitedHistory(view, url, isReload);
+            updateBackPressedCallback();
+          }
         });
-        setSupportActionBar(toolbar);
-        getSupportActionBar().setDisplayOptions(ActionBar.DISPLAY_SHOW_HOME |
-                ActionBar.DISPLAY_HOME_AS_UP | ActionBar.DISPLAY_SHOW_TITLE);
-        getSupportActionBar().setSubtitle(R.string.offline);
-        final ProgressBar progressBar = (ProgressBar) findViewById(R.id.progress);
-        mWebView = (WebView) findViewById(R.id.web_view);
-        mWebView.setBackgroundColor(Color.TRANSPARENT);
-        mWebView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(this)) {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                setTitle(view.getTitle());
-                updateBackPressedCallback();
+    mWebView.setWebChromeClient(
+        new CacheableWebView.ArchiveClient() {
+          @Override
+          public void onProgressChanged(WebView view, int newProgress) {
+            super.onProgressChanged(view, newProgress);
+            progressBar.setVisibility(View.VISIBLE);
+            progressBar.setProgress(newProgress);
+            if (newProgress == 100) {
+              progressBar.setVisibility(View.GONE);
+              mWebView.setBackgroundColor(Color.WHITE);
+              mWebView.setVisibility(View.VISIBLE);
             }
+          }
+        });
+    AppUtils.toggleWebViewZoom(mWebView.getSettings(), true);
+    getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);
+    updateBackPressedCallback();
+    mWebView.loadUrl(url);
+  }
 
-            @Override
-            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
-                super.doUpdateVisitedHistory(view, url, isReload);
-                updateBackPressedCallback();
-            }
-        });
-        mWebView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                super.onProgressChanged(view, newProgress);
-                progressBar.setVisibility(View.VISIBLE);
-                progressBar.setProgress(newProgress);
-                if (newProgress == 100) {
-                    progressBar.setVisibility(View.GONE);
-                    mWebView.setBackgroundColor(Color.WHITE);
-                    mWebView.setVisibility(View.VISIBLE);
-                }
-            }
-        });
-        AppUtils.toggleWebViewZoom(mWebView.getSettings(), true);
-        getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);
-        updateBackPressedCallback();
-        mWebView.loadUrl(url);
+  /**
+   * This hook is called whenever an item in your options menu is selected.
+   *
+   * @param item The menu item that was selected.
+   * @return boolean Return false to allow normal menu processing to proceed, true to consume it
+   *     here.
+   */
+  @Override
+  public boolean onOptionsItemSelected(MenuItem item) {
+    if (item.getItemId() == android.R.id.home) {
+      finish();
+      return true;
     }
-
-    /**
-     * This hook is called whenever an item in your options menu is selected.
-     *
-     * @param item The menu item that was selected.
-     * @return boolean Return false to allow normal menu processing to
-     *         proceed, true to consume it here.
-     */
-    @Override
-    public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home) {
-            finish();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
+    return super.onOptionsItemSelected(item);
+  }
 }

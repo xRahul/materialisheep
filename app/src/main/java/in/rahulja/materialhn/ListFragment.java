@@ -161,13 +161,12 @@ public class ListFragment extends BaseListFragment {
     if (savedInstanceState == null) {
       mSwipeRefreshLayout.setRefreshing(true);
     }
-    mSwipeRefreshLayout.setOnChildScrollUpCallback(
-        (parent, child) -> {
-          if (mRecyclerView != null && mRecyclerView.getVisibility() == View.VISIBLE) {
-            return mRecyclerView.canScrollVertically(-1);
-          }
-          return false;
-        });
+    mSwipeRefreshLayout.setOnChildScrollUpCallback((parent, child) -> {
+      if (mRecyclerView != null && mRecyclerView.getVisibility() == View.VISIBLE) {
+        return mRecyclerView.canScrollVertically(-1);
+      }
+      return false;
+    });
     mSwipeRefreshLayout.setOnRefreshListener(this::refreshFromNetwork);
     View retryButton = mErrorView.findViewById(R.id.button_retry);
     if (retryButton != null) {
@@ -234,7 +233,8 @@ public class ListFragment extends BaseListFragment {
                       Snackbar.make(
                           mRecyclerView,
                           getResources()
-                              .getQuantityString(R.plurals.showing_new_stories, itemCount, itemCount),
+                              .getQuantityString(
+                                  R.plurals.showing_new_stories, itemCount, itemCount),
                           Snackbar.LENGTH_INDEFINITE);
                   snackbar.setAction(R.string.show_all, actionClickListener).show();
                 }
@@ -245,45 +245,51 @@ public class ListFragment extends BaseListFragment {
                 onItemsLoaded(null);
               }
             });
-        mStoryListViewModel = new ViewModelProvider(this, new StoryListViewModel.Factory(
-                itemManager,
-                kotlinx.coroutines.Dispatchers.getIO()
-        )).get(StoryListViewModel.class);
-        mStoryListViewModel.getStoriesLiveData().observe(getViewLifecycleOwner(), state -> {
-            if (state == null) {
+    mStoryListViewModel =
+        new ViewModelProvider(
+                this,
+                new StoryListViewModel.Factory(itemManager, kotlinx.coroutines.Dispatchers.getIO()))
+            .get(StoryListViewModel.class);
+    mStoryListViewModel
+        .getStoriesLiveData()
+        .observe(
+            getViewLifecycleOwner(),
+            state -> {
+              if (state == null) {
                 return;
-            }
-            if (state.getError() != null) {
+              }
+              if (state.getError() != null) {
                 getAdapter().setLoading(false);
                 onItemsLoaded(null); // Trigger error view (empty list)
                 if (state.getError().getMessage() != null) {
-                    Toast.makeText(getContext(), state.getError().getMessage(), Toast.LENGTH_SHORT).show();
+                  Toast.makeText(getContext(), state.getError().getMessage(), Toast.LENGTH_SHORT)
+                      .show();
                 }
-            } else {
+              } else {
                 if (state.isLoading()) {
-                    mSwipeRefreshLayout.setRefreshing(true);
-                    if (getAdapter().getItemCount() == 0) {
-                        getAdapter().setLoading(true);
-                    }
+                  mSwipeRefreshLayout.setRefreshing(true);
+                  if (getAdapter().getItemCount() == 0) {
+                    getAdapter().setLoading(true);
+                  }
                 } else if (state.getCurrent() != null) {
-                    mSwipeRefreshLayout.setRefreshing(false);
-                    getAdapter().setLoading(false);
+                  mSwipeRefreshLayout.setRefreshing(false);
+                  getAdapter().setLoading(false);
                 }
 
                 // Deliver content only on terminal states: during loading, previous/current
                 // are stale, and onItemsLoaded->setItems would clear loading synchronously.
                 if (!state.isLoading()) {
-                    if (state.getPrevious() != null) {
-                        onItemsLoaded(state.getPrevious().toArray(new Item[0]));
-                    }
-                    if (state.getCurrent() != null) {
-                        onItemsLoaded(state.getCurrent().toArray(new Item[0]));
-                    }
+                  if (state.getPrevious() != null) {
+                    onItemsLoaded(state.getPrevious().toArray(new Item[0]));
+                  }
+                  if (state.getCurrent() != null) {
+                    onItemsLoaded(state.getCurrent().toArray(new Item[0]));
+                  }
                 }
-            }
-        });
-        mStoryListViewModel.getStories(mFilter, mCacheMode);
-    }
+              }
+            });
+    mStoryListViewModel.getStories(mFilter, mCacheMode);
+  }
 
   /**
    * Called to ask the fragment to save its current dynamic state, so it can later be reconstructed
@@ -351,7 +357,7 @@ public class ListFragment extends BaseListFragment {
     mStoryListViewModel.refreshStories(mFilter, mCacheMode);
   }
 
-@Synthetic
+  @Synthetic
   void onItemsLoaded(Item[] items) {
     if (!isAttached()) {
       return;

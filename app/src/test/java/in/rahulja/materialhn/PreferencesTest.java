@@ -95,11 +95,9 @@ public class PreferencesTest {
     putBoolean(R.string.pref_auto_viewed, true);
     putBoolean(R.string.pref_lazy_load, false);
     putBoolean(R.string.pref_ad_block, false);
+    putString(R.string.pref_multi_window, context.getString(R.string.pref_multi_window_value_one));
     putString(
-        R.string.pref_multi_window, context.getString(R.string.pref_multi_window_value_one));
-    putString(
-        R.string.pref_story_display,
-        context.getString(R.string.pref_story_display_value_comments));
+        R.string.pref_story_display, context.getString(R.string.pref_story_display_value_comments));
     putString(
         R.string.pref_comment_display,
         context.getString(R.string.pref_comment_display_value_multiple));
@@ -133,13 +131,18 @@ public class PreferencesTest {
 
   @Test
   public void testCommentDisplayOptionHelpers() {
-    assertTrue(Preferences.isSinglePage(context, context.getString(R.string.pref_comment_display_value_single)));
-    assertFalse(
-        Preferences.isSinglePage(context, context.getString(R.string.pref_comment_display_value_multiple)));
     assertTrue(
-        Preferences.isAutoExpand(context, context.getString(R.string.pref_comment_display_value_single)));
+        Preferences.isSinglePage(
+            context, context.getString(R.string.pref_comment_display_value_single)));
     assertFalse(
-        Preferences.isAutoExpand(context, context.getString(R.string.pref_comment_display_value_multiple)));
+        Preferences.isSinglePage(
+            context, context.getString(R.string.pref_comment_display_value_multiple)));
+    assertTrue(
+        Preferences.isAutoExpand(
+            context, context.getString(R.string.pref_comment_display_value_single)));
+    assertFalse(
+        Preferences.isAutoExpand(
+            context, context.getString(R.string.pref_comment_display_value_multiple)));
   }
 
   @Test
@@ -156,8 +159,7 @@ public class PreferencesTest {
     putBoolean(R.string.pref_navigation_vibrate, false);
     putBoolean(R.string.pref_custom_tab, false);
     putString(
-        R.string.pref_launch_screen,
-        context.getString(R.string.pref_launch_screen_value_last));
+        R.string.pref_launch_screen, context.getString(R.string.pref_launch_screen_value_last));
 
     assertTrue(Preferences.navigationEnabled(context));
     assertFalse(Preferences.navigationVibrationEnabled(context));
@@ -259,8 +261,7 @@ public class PreferencesTest {
     putBoolean(R.string.pref_offline_article, false);
     putBoolean(R.string.pref_offline_readability, false);
     putBoolean(R.string.pref_offline_notification, true);
-    putString(
-        R.string.pref_offline_data, context.getString(R.string.pref_offline_data_always));
+    putString(R.string.pref_offline_data, context.getString(R.string.pref_offline_data_always));
 
     assertTrue(Preferences.Offline.isEnabled(context));
     assertFalse(Preferences.Offline.isCommentsEnabled(context));

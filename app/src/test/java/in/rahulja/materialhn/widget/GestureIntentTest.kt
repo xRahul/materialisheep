@@ -12,9 +12,12 @@ class GestureIntentTest {
     fun verticalGestureIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = 2f, dy = 40f,
-                canScrollLeft = true, canScrollRight = true, touchSlop = slop
-            )
+                dx = 2f,
+                dy = 40f,
+                canScrollLeft = true,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -22,9 +25,12 @@ class GestureIntentTest {
     fun horizontalGestureWithRoomToTheRightIsClaimed() {
         assertTrue(
             GestureIntent.claimsHorizontal(
-                dx = -40f, dy = 2f,
-                canScrollLeft = true, canScrollRight = true, touchSlop = slop
-            )
+                dx = -40f,
+                dy = 2f,
+                canScrollLeft = true,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -32,9 +38,12 @@ class GestureIntentTest {
     fun horizontalGestureWithNoRoomToTheRightIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = -40f, dy = 2f,
-                canScrollLeft = true, canScrollRight = false, touchSlop = slop
-            )
+                dx = -40f,
+                dy = 2f,
+                canScrollLeft = true,
+                canScrollRight = false,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -42,9 +51,12 @@ class GestureIntentTest {
     fun horizontalGestureWithRoomToTheLeftIsClaimed() {
         assertTrue(
             GestureIntent.claimsHorizontal(
-                dx = 40f, dy = 2f,
-                canScrollLeft = true, canScrollRight = false, touchSlop = slop
-            )
+                dx = 40f,
+                dy = 2f,
+                canScrollLeft = true,
+                canScrollRight = false,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -52,9 +64,12 @@ class GestureIntentTest {
     fun horizontalGestureWithNoRoomToTheLeftIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = 40f, dy = 2f,
-                canScrollLeft = false, canScrollRight = true, touchSlop = slop
-            )
+                dx = 40f,
+                dy = 2f,
+                canScrollLeft = false,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -62,8 +77,10 @@ class GestureIntentTest {
     fun swipeTowardPreviousPageWhenRightwardAndDominant() {
         assertTrue(
             GestureIntent.swipeTowardPreviousPage(
-                dx = 40f, dy = 2f, touchSlop = slop
-            )
+                dx = 40f,
+                dy = 2f,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -71,8 +88,10 @@ class GestureIntentTest {
     fun diagonalRightwardIsNotTowardPreviousPage() {
         assertFalse(
             GestureIntent.swipeTowardPreviousPage(
-                dx = 40f, dy = 80f, touchSlop = slop
-            )
+                dx = 40f,
+                dy = 80f,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -80,8 +99,10 @@ class GestureIntentTest {
     fun rightwardAtSlopBoundaryIsNotTowardPreviousPage() {
         assertFalse(
             GestureIntent.swipeTowardPreviousPage(
-                dx = 8f, dy = 0f, touchSlop = slop
-            )
+                dx = 8f,
+                dy = 0f,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -89,8 +110,10 @@ class GestureIntentTest {
     fun rightwardEqualToVerticalIsNotTowardPreviousPage() {
         assertFalse(
             GestureIntent.swipeTowardPreviousPage(
-                dx = 40f, dy = 40f, touchSlop = slop
-            )
+                dx = 40f,
+                dy = 40f,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -98,8 +121,10 @@ class GestureIntentTest {
     fun leftwardIsNeverTowardPreviousPage() {
         assertFalse(
             GestureIntent.swipeTowardPreviousPage(
-                dx = -40f, dy = 2f, touchSlop = slop
-            )
+                dx = -40f,
+                dy = 2f,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -107,9 +132,12 @@ class GestureIntentTest {
     fun panAtExactSlopBoundaryIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = 8f, dy = 0f,
-                canScrollLeft = true, canScrollRight = true, touchSlop = slop
-            )
+                dx = 8f,
+                dy = 0f,
+                canScrollLeft = true,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -117,9 +145,12 @@ class GestureIntentTest {
     fun panAtExactDiagonalBoundaryIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = 10f, dy = 10f,
-                canScrollLeft = true, canScrollRight = true, touchSlop = slop
-            )
+                dx = 10f,
+                dy = 10f,
+                canScrollLeft = true,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 
@@ -127,9 +158,12 @@ class GestureIntentTest {
     fun gestureBelowSlopIsNotClaimed() {
         assertFalse(
             GestureIntent.claimsHorizontal(
-                dx = 4f, dy = 0f,
-                canScrollLeft = true, canScrollRight = true, touchSlop = slop
-            )
+                dx = 4f,
+                dy = 0f,
+                canScrollLeft = true,
+                canScrollRight = true,
+                touchSlop = slop,
+            ),
         )
     }
 }

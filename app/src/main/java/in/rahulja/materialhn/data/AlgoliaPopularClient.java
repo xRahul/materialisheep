@@ -81,7 +81,7 @@ public class AlgoliaPopularClient extends AlgoliaClient {
     return MIN_CREATED_AT + toTimestamp(filter) / 1000;
   }
 
-private long toTimestamp(@Range String filter) {
+  private long toTimestamp(@Range String filter) {
     ZonedDateTime now = ZonedDateTime.now(ZoneId.systemDefault());
     switch (filter) {
       case LAST_24H:

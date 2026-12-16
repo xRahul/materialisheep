@@ -46,8 +46,7 @@ class WebNavigationSecurityTest {
     @Test
     fun `pdf bridge rejects files outside the cache directory`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertNull(FileDownloader.confineToCache(
-            context, "/data/data/in.rahulja.materialhn/shared_prefs/auth_secure_store.xml"))
+        assertNull(FileDownloader.confineToCache(context, "/data/data/in.rahulja.materialhn/shared_prefs/auth_secure_store.xml"))
         assertNull(FileDownloader.confineToCache(context, "../files/secret"))
         val inside = File(context.cacheDir, "download.pdf")
         assertNotNull(FileDownloader.confineToCache(context, inside.absolutePath))

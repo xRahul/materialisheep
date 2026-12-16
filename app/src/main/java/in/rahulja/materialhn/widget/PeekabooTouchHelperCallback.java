@@ -21,108 +21,116 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.Typeface;
-import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.ItemTouchHelper;
 import android.view.View;
-
-import java.util.Locale;
-
+import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 import in.rahulja.materialhn.AppUtils;
 import in.rahulja.materialhn.R;
+import java.util.Locale;
 
 abstract class PeekabooTouchHelperCallback extends ItemTouchHelper.SimpleCallback {
-    private final Paint mPaint = new Paint();
-    private final int mPadding;
-    private final int mDefaultTextColor;
+  private final Paint mPaint = new Paint();
+  private final int mPadding;
+  private final int mDefaultTextColor;
 
-    private final int mEdgeExclusionPx;
-    private float mLastDownX = -1f;
+  private final int mEdgeExclusionPx;
+  private float mLastDownX = -1f;
 
-    PeekabooTouchHelperCallback(Context context) {
-        super(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT);
-        mDefaultTextColor = ContextCompat.getColor(context,
-                AppUtils.getThemedResId(context, android.R.attr.textColorPrimary));
-        mPaint.setTextSize(context.getResources().getDimensionPixelSize(R.dimen.text_size_small));
-        mPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        mPadding = context.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin);
-        mEdgeExclusionPx = (int) (24 * context.getResources().getDisplayMetrics().density);
+  PeekabooTouchHelperCallback(Context context) {
+    super(0, ItemTouchHelper.LEFT | ItemTouchHelper.RIGHT);
+    mDefaultTextColor =
+        ContextCompat.getColor(
+            context, AppUtils.getThemedResId(context, android.R.attr.textColorPrimary));
+    mPaint.setTextSize(context.getResources().getDimensionPixelSize(R.dimen.text_size_small));
+    mPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
+    mPadding = context.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin);
+    mEdgeExclusionPx = (int) (24 * context.getResources().getDisplayMetrics().density);
+  }
+
+  @Override
+  public boolean onMove(
+      RecyclerView recyclerView,
+      RecyclerView.ViewHolder viewHolder,
+      RecyclerView.ViewHolder target) {
+    return false;
+  }
+
+  @Override
+  public int getSwipeDirs(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
+    if (mLastDownX >= 0 && recyclerView != null) {
+      int width = recyclerView.getWidth();
+      if (mLastDownX < mEdgeExclusionPx || mLastDownX > (width - mEdgeExclusionPx)) {
+        return 0;
+      }
     }
+    return super.getSwipeDirs(recyclerView, viewHolder);
+  }
 
-    @Override
-    public boolean onMove(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder,
-                          RecyclerView.ViewHolder target) {
-        return false;
+  public void recordTouchDown(float x) {
+    mLastDownX = x;
+  }
+
+  @Override
+  public void onChildDraw(
+      Canvas c,
+      RecyclerView recyclerView,
+      RecyclerView.ViewHolder viewHolder,
+      float dX,
+      float dY,
+      int actionState,
+      boolean isCurrentlyActive) {
+    if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
+      float absDx = Math.abs(dX);
+      float absDy = Math.abs(dY);
+      // Strict directional touch-slop gating: require |dx| > 2 * |dy|
+      if (absDx > 0 && absDy > 0 && absDx <= 2 * absDy) {
+        dX = 0;
+      }
     }
+    drawPeekingText(c, viewHolder, dX);
+    super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
+  }
 
-    @Override
-    public int getSwipeDirs(RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder) {
-        if (mLastDownX >= 0 && recyclerView != null) {
-            int width = recyclerView.getWidth();
-            if (mLastDownX < mEdgeExclusionPx || mLastDownX > (width - mEdgeExclusionPx)) {
-                return 0;
-            }
-        }
-        return super.getSwipeDirs(recyclerView, viewHolder);
-    }
+  private void drawPeekingText(Canvas canvas, RecyclerView.ViewHolder viewHolder, float dX) {
+    View itemView = viewHolder.itemView;
+    boolean swipeRight = dX > 0;
+    String text = swipeRight ? getRightText() : getLeftText();
+    Rect rect = new Rect();
+    mPaint.getTextBounds(text, 0, text.length(), rect);
+    float textWidth = rect.right - rect.left,
+        textHeight = rect.bottom - rect.top,
+        width = itemView.getWidth(),
+        paddingY = (itemView.getHeight() - textHeight) / 2;
+    mPaint.setColor(swipeRight ? getRightTextColor() : getLeftTextColor());
+    mPaint.setAlpha(
+        Math.min(255, (int) (255 / getSwipeThreshold(viewHolder) * Math.abs(dX) / width)));
+    canvas.drawText(
+        text.toUpperCase(Locale.getDefault()),
+        swipeRight ? itemView.getLeft() + mPadding : itemView.getRight() - mPadding - textWidth,
+        itemView.getBottom() - paddingY,
+        mPaint);
+  }
 
-    public void recordTouchDown(float x) {
-        mLastDownX = x;
-    }
+  @Override
+  public float getSwipeThreshold(RecyclerView.ViewHolder viewHolder) {
+    return 1f / 3;
+  }
 
-    @Override
-    public void onChildDraw(Canvas c, RecyclerView recyclerView, RecyclerView.ViewHolder viewHolder,
-                            float dX, float dY, int actionState, boolean isCurrentlyActive) {
-        if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
-            float absDx = Math.abs(dX);
-            float absDy = Math.abs(dY);
-            // Strict directional touch-slop gating: require |dx| > 2 * |dy|
-            if (absDx > 0 && absDy > 0 && absDx <= 2 * absDy) {
-                dX = 0;
-            }
-        }
-        drawPeekingText(c, viewHolder, dX);
-        super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
-    }
+  @Override
+  public float getSwipeEscapeVelocity(float defaultValue) {
+    return Float.MAX_VALUE;
+  }
 
-    private void drawPeekingText(Canvas canvas, RecyclerView.ViewHolder viewHolder, float dX) {
-        View itemView = viewHolder.itemView;
-        boolean swipeRight = dX > 0;
-        String text = swipeRight ? getRightText() : getLeftText();
-        Rect rect = new Rect();
-        mPaint.getTextBounds(text, 0, text.length(), rect);
-        float textWidth = rect.right - rect.left,
-                textHeight = rect.bottom - rect.top,
-                width = itemView.getWidth(),
-                paddingY = (itemView.getHeight() - textHeight) / 2;
-        mPaint.setColor(swipeRight ? getRightTextColor() : getLeftTextColor());
-        mPaint.setAlpha(Math.min(255, (int) (255 / getSwipeThreshold(viewHolder) * Math.abs(dX) / width)));
-        canvas.drawText(text.toUpperCase(Locale.getDefault()),
-                swipeRight ? itemView.getLeft() + mPadding :
-                        itemView.getRight() - mPadding - textWidth,
-                itemView.getBottom() - paddingY,
-                mPaint);
-    }
+  protected abstract String getLeftText();
 
-    @Override
-    public float getSwipeThreshold(RecyclerView.ViewHolder viewHolder) {
-        return 1f/3;
-    }
+  protected abstract String getRightText();
 
-    @Override
-    public float getSwipeEscapeVelocity(float defaultValue) {
-        return Float.MAX_VALUE;
-    }
+  protected int getLeftTextColor() {
+    return mDefaultTextColor;
+  }
 
-    protected abstract String getLeftText();
-
-    protected abstract String getRightText();
-
-    protected int getLeftTextColor() {
-        return mDefaultTextColor;
-    }
-
-    protected int getRightTextColor() {
-        return mDefaultTextColor;
-    }
+  protected int getRightTextColor() {
+    return mDefaultTextColor;
+  }
 }

@@ -22,60 +22,56 @@ import android.os.IBinder;
 import android.text.TextUtils;
 import android.webkit.WebView;
 import androidx.annotation.Nullable;
-
 import in.rahulja.materialhn.Preferences;
 import in.rahulja.materialhn.widget.AdBlockWebViewClient;
 import in.rahulja.materialhn.widget.CacheableWebView;
 
-/**
- * A {@link Service} that caches web pages for offline viewing.
- */
+/** A {@link Service} that caches web pages for offline viewing. */
 public class WebCacheService extends Service {
-    /**
-     * An extra that contains the URL of the web page to cache.
-     */
-    static final String EXTRA_URL = "extra:url";
+  /** An extra that contains the URL of the web page to cache. */
+  static final String EXTRA_URL = "extra:url";
 
-    private CacheableWebView mWebView;
+  private CacheableWebView mWebView;
 
-    @Nullable
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
+  @Nullable
+  @Override
+  public IBinder onBind(Intent intent) {
+    return null;
+  }
+
+  @Override
+  public int onStartCommand(Intent intent, int flags, int startId) {
+    if (intent == null) { // restarted
+      stopSelf(startId);
+      return START_NOT_STICKY;
     }
-
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null) { // restarted
-            stopSelf(startId);
-            return START_NOT_STICKY;
-        }
-        String url = intent.getStringExtra(EXTRA_URL);
-        if (TextUtils.isEmpty(url) || !(url.startsWith("http://") || url.startsWith("https://"))) {
-            stopSelf(startId);
-            return START_NOT_STICKY;
-        }
-        mWebView = new CacheableWebView(this);
-        mWebView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(this)));
-        mWebView.setWebChromeClient(new CacheableWebView.ArchiveClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                super.onProgressChanged(view, newProgress);
-                if (newProgress == 100) {
-                    stopSelf(startId);
-                }
+    String url = intent.getStringExtra(EXTRA_URL);
+    if (TextUtils.isEmpty(url) || !(url.startsWith("http://") || url.startsWith("https://"))) {
+      stopSelf(startId);
+      return START_NOT_STICKY;
+    }
+    mWebView = new CacheableWebView(this);
+    mWebView.setWebViewClient(new AdBlockWebViewClient(Preferences.adBlockEnabled(this)));
+    mWebView.setWebChromeClient(
+        new CacheableWebView.ArchiveClient() {
+          @Override
+          public void onProgressChanged(WebView view, int newProgress) {
+            super.onProgressChanged(view, newProgress);
+            if (newProgress == 100) {
+              stopSelf(startId);
             }
+          }
         });
-        mWebView.loadUrl(url);
-        return START_NOT_STICKY;
-    }
+    mWebView.loadUrl(url);
+    return START_NOT_STICKY;
+  }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
-        if (mWebView != null) {
-            mWebView.destroy();
-            mWebView = null;
-        }
+  @Override
+  public void onDestroy() {
+    super.onDestroy();
+    if (mWebView != null) {
+      mWebView.destroy();
+      mWebView = null;
     }
+  }
 }

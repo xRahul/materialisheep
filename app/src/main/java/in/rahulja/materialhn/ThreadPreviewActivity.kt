@@ -63,8 +63,8 @@ class ThreadPreviewActivity : ThemedActivity() {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.apply {
             displayOptions = androidx.appcompat.app.ActionBar.DISPLAY_SHOW_HOME or
-                    androidx.appcompat.app.ActionBar.DISPLAY_SHOW_TITLE or
-                    androidx.appcompat.app.ActionBar.DISPLAY_HOME_AS_UP
+                androidx.appcompat.app.ActionBar.DISPLAY_SHOW_TITLE or
+                androidx.appcompat.app.ActionBar.DISPLAY_HOME_AS_UP
         }
 
         setupRecyclerView(item)
@@ -77,7 +77,7 @@ class ThreadPreviewActivity : ThemedActivity() {
             userServices = userServices,
             popupMenu = popupMenu,
             alertDialogBuilder = alertDialogBuilder,
-            targetAuthor = startItem.by
+            targetAuthor = startItem.by,
         )
 
         binding.recyclerView.apply {
@@ -89,9 +89,9 @@ class ThreadPreviewActivity : ThemedActivity() {
         keyDelegate.setScrollable(
             KeyDelegate.RecyclerViewHelper(
                 binding.recyclerView,
-                KeyDelegate.RecyclerViewHelper.SCROLL_ITEM
+                KeyDelegate.RecyclerViewHelper.SCROLL_ITEM,
             ),
-            null
+            null,
         )
     }
 
@@ -128,21 +128,13 @@ class ThreadPreviewActivity : ThemedActivity() {
         return super.onOptionsItemSelected(item)
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        return keyDelegate.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
-    }
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean = keyDelegate.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        return keyDelegate.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event)
-    }
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean = keyDelegate.onKeyUp(keyCode, event) || super.onKeyUp(keyCode, event)
 
-    override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean {
-        return keyDelegate.onKeyLongPress(keyCode, event) || super.onKeyLongPress(keyCode, event)
-    }
+    override fun onKeyLongPress(keyCode: Int, event: KeyEvent): Boolean = keyDelegate.onKeyLongPress(keyCode, event) || super.onKeyLongPress(keyCode, event)
 
-    override fun isDialogTheme(): Boolean {
-        return true
-    }
+    override fun isDialogTheme(): Boolean = true
 
     companion object {
         const val EXTRA_ITEM = "in.rahulja.materialhn.ThreadPreviewActivity.EXTRA_ITEM"

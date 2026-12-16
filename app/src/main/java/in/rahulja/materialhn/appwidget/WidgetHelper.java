@@ -247,9 +247,9 @@ public class WidgetHelper {
       }
 
       RemoteViews itemViews =
-            new RemoteViews(
-                mContext.getPackageName(),
-                config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget);
+          new RemoteViews(
+              mContext.getPackageName(),
+              config.isLightTheme ? R.layout.item_widget_light : R.layout.item_widget);
       if (itemId >= 0) {
         itemViews.setTextViewText(R.id.title, item.getDisplayedTitle());
         itemViews.setTextViewText(

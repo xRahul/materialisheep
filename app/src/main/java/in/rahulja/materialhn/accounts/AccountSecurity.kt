@@ -35,8 +35,7 @@ object AccountSecurity {
     /** Test-only key, used when the Keystore is absent under Robolectric/JVM. */
     private var fallbackKey: SecretKey? = null
 
-    private class KeystoreUnavailableException(cause: Throwable) :
-        GeneralSecurityException("Android Keystore unavailable", cause)
+    private class KeystoreUnavailableException(cause: Throwable) : GeneralSecurityException("Android Keystore unavailable", cause)
 
     @Synchronized
     private fun getOrCreateSecretKey(): SecretKey {
@@ -52,7 +51,7 @@ object AccountSecurity {
             val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, ANDROID_KEYSTORE)
             val spec = KeyGenParameterSpec.Builder(
                 KEY_ALIAS,
-                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
@@ -77,8 +76,7 @@ object AccountSecurity {
      * release, must use the real Keystore: a throwaway key there would write
      * ciphertext that can never be read again.
      */
-    private fun isTestEnvironment(): Boolean =
-        android.os.Build.FINGERPRINT == "robolectric"
+    private fun isTestEnvironment(): Boolean = android.os.Build.FINGERPRINT == "robolectric"
 
     /**
      * Encrypts and securely persists the password for the given username.

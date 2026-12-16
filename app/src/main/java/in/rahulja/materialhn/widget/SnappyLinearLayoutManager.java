@@ -56,7 +56,7 @@ public class SnappyLinearLayoutManager extends LinearLayoutManager {
     startSmoothScroll(smoothScroller);
   }
 
-@Override
+  @Override
   protected void calculateExtraLayoutSpace(
       @NonNull RecyclerView.State state, @NonNull int[] extraLayoutSpace) {
     super.calculateExtraLayoutSpace(state, extraLayoutSpace);

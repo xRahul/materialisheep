@@ -19,7 +19,7 @@ class ThreadPreviewAdapter(
     userServices: UserServices,
     popupMenu: PopupMenu,
     alertDialogBuilder: AlertDialogBuilder<*>,
-    private val targetAuthor: String?
+    private val targetAuthor: String?,
 ) : ItemRecyclerViewAdapter<SubmissionViewHolder>(itemManager) {
 
     private val items = mutableListOf<Item>()
@@ -36,22 +36,16 @@ class ThreadPreviewAdapter(
             override fun getOldListSize(): Int = items.size
             override fun getNewListSize(): Int = newItems.size
 
-            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-                return items[oldItemPosition].longId == newItems[newItemPosition].longId
-            }
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean = items[oldItemPosition].longId == newItems[newItemPosition].longId
 
-            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
-                return items[oldItemPosition].displayedTitle == newItems[newItemPosition].displayedTitle
-            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean = items[oldItemPosition].displayedTitle == newItems[newItemPosition].displayedTitle
         })
         items.clear()
         items.addAll(newItems)
         diffResult.dispatchUpdatesTo(this)
     }
 
-    override fun getItem(position: Int): Item? {
-        return if (position in items.indices) items[position] else null
-    }
+    override fun getItem(position: Int): Item? = if (position in items.indices) items[position] else null
 
     override fun getItemCount(): Int = items.size
 
@@ -88,8 +82,8 @@ class ThreadPreviewAdapter(
             item.getDisplayedAuthor(
                 mContext,
                 !TextUtils.equals(item.by, targetAuthor),
-                0
-            )
+                0,
+            ),
         )
         holder.mMoreButton.visibility = View.GONE
 
@@ -113,7 +107,7 @@ class ThreadPreviewAdapter(
     private fun openItem(item: Item) {
         mContext.startActivity(
             Intent(mContext, ItemActivity::class.java)
-                .putExtra(ItemActivity.EXTRA_ITEM, item)
+                .putExtra(ItemActivity.EXTRA_ITEM, item),
         )
     }
 }

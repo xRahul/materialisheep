@@ -24,52 +24,56 @@ import android.content.SyncResult;
 import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import in.rahulja.materialhn.DataModule;
+import in.rahulja.materialhn.MaterialisticApplication;
+import javax.inject.Inject;
+import javax.inject.Named;
 
 /**
  * A simple sync adapter that triggers OkHttp requests so their responses become available in the
  * cache for subsequent requests.
  */
-import javax.inject.Inject;
-import javax.inject.Named;
-import in.rahulja.materialhn.MaterialisticApplication;
-import in.rahulja.materialhn.DataModule;
-
 public class ItemSyncAdapter extends AbstractThreadedSyncAdapter {
-    @Inject
-    RestServiceFactory mFactory;
-    @Inject
-    ReadabilityClient mReadabilityClient;
-    @Inject
-    @Named(DataModule.HN)
-    ItemManager mItemManager;
-    @Inject
-    SyncQueueDao mSyncQueueDao;
-    @Inject
-    @Named(DataModule.IO_THREAD)
-    io.reactivex.rxjava3.core.Scheduler mIoScheduler;
+  @Inject RestServiceFactory mFactory;
+  @Inject ReadabilityClient mReadabilityClient;
 
-    /**
-     * Constructs a new {@code ItemSyncAdapter}.
-     *
-     * @param context           the application context
-     * @param factory           the {@link RestServiceFactory} to use for creating REST services
-     * @param readabilityClient the {@link ReadabilityClient} to use for fetching readable content
-     */
-    ItemSyncAdapter(Context context, RestServiceFactory factory,
-                           ReadabilityClient readabilityClient) {
-        super(context, true);
-        ((MaterialisticApplication) context.getApplicationContext()).applicationComponent.inject(this);
-    }
+  @Inject
+  @Named(DataModule.HN)
+  ItemManager mItemManager;
 
-    @Override
-    public void onPerformSync(Account account, Bundle extras, String authority,
-                              ContentProviderClient provider, SyncResult syncResult) {
-        createSyncDelegate().performSync(new SyncDelegate.Job(extras));
-    }
+  @Inject SyncQueueDao mSyncQueueDao;
 
-    @VisibleForTesting
-    @NonNull
-    SyncDelegate createSyncDelegate() {
-        return new SyncDelegate(getContext(), mFactory, mItemManager, mReadabilityClient, mSyncQueueDao, mIoScheduler);
-    }
+  @Inject
+  @Named(DataModule.IO_THREAD)
+  io.reactivex.rxjava3.core.Scheduler mIoScheduler;
+
+  /**
+   * Constructs a new {@code ItemSyncAdapter}.
+   *
+   * @param context the application context
+   * @param factory the {@link RestServiceFactory} to use for creating REST services
+   * @param readabilityClient the {@link ReadabilityClient} to use for fetching readable content
+   */
+  ItemSyncAdapter(
+      Context context, RestServiceFactory factory, ReadabilityClient readabilityClient) {
+    super(context, true);
+    ((MaterialisticApplication) context.getApplicationContext()).applicationComponent.inject(this);
+  }
+
+  @Override
+  public void onPerformSync(
+      Account account,
+      Bundle extras,
+      String authority,
+      ContentProviderClient provider,
+      SyncResult syncResult) {
+    createSyncDelegate().performSync(new SyncDelegate.Job(extras));
+  }
+
+  @VisibleForTesting
+  @NonNull
+  SyncDelegate createSyncDelegate() {
+    return new SyncDelegate(
+        getContext(), mFactory, mItemManager, mReadabilityClient, mSyncQueueDao, mIoScheduler);
+  }
 }

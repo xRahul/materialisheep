@@ -144,10 +144,7 @@ public class MaterialWebViewLoadTest {
 
     clientOf(webView).onPageFinished(webView, "https://a.com");
 
-    assertEquals(
-        "only commit may reveal a remote page",
-        INVISIBLE,
-        webView.getVisibility());
+    assertEquals("only commit may reveal a remote page", INVISIBLE, webView.getVisibility());
   }
 
   @Test
@@ -160,7 +157,8 @@ public class MaterialWebViewLoadTest {
     when(aborted.getDescription()).thenReturn("net::ERR_ABORTED");
     clientOf(webView).onReceivedError(webView, request("https://a.com", "GET"), aborted);
 
-    assertTrue("an aborted load must not undo the newer load's history reset",
+    assertTrue(
+        "an aborted load must not undo the newer load's history reset",
         webView.mClearHistoryOnCommit);
   }
 
@@ -168,13 +166,13 @@ public class MaterialWebViewLoadTest {
   public void testMainFrameErrorRestoresBackNavigation() {
     MaterialWebView webView = createWebView();
     webView.reloadUrl("https://a.com/three");
-    assertTrue("a fresh load hides back navigation until it commits",
-        webView.mClearHistoryOnCommit);
+    assertTrue(
+        "a fresh load hides back navigation until it commits", webView.mClearHistoryOnCommit);
 
     clientOf(webView).onReceivedError(webView, request("https://a.com/three", "GET"), error());
 
-    assertFalse("a failed load must not keep back navigation disabled",
-        webView.mClearHistoryOnCommit);
+    assertFalse(
+        "a failed load must not keep back navigation disabled", webView.mClearHistoryOnCommit);
   }
 
   @Test
@@ -186,25 +184,23 @@ public class MaterialWebViewLoadTest {
     clientOf(webView).onPageFinished(webView, "https://a.com/three");
 
     assertEquals(
-        "a failed page must not replace the error panel",
-        INVISIBLE,
-        webView.getVisibility());
+        "a failed page must not replace the error panel", INVISIBLE, webView.getVisibility());
   }
 
   @Test
   public void testMainFrameHttpErrorClearsPendingLoad() {
     MaterialWebView webView = createWebView();
     webView.reloadUrl("https://a.com/three");
-    assertTrue("a fresh load hides back navigation until it commits",
-        webView.mClearHistoryOnCommit);
+    assertTrue(
+        "a fresh load hides back navigation until it commits", webView.mClearHistoryOnCommit);
     assertEquals("https://a.com/three", webView.mPendingUrl);
 
     WebResourceResponse response = mock(WebResourceResponse.class);
     when(response.getStatusCode()).thenReturn(500);
     clientOf(webView).onReceivedHttpError(webView, request("https://a.com/three", "GET"), response);
 
-    assertFalse("an HTTP-error load must not keep back navigation disabled",
-        webView.mClearHistoryOnCommit);
+    assertFalse(
+        "an HTTP-error load must not keep back navigation disabled", webView.mClearHistoryOnCommit);
     assertNull("an HTTP-error load must not reveal itself on a late finish", webView.mPendingUrl);
   }
 
@@ -218,7 +214,8 @@ public class MaterialWebViewLoadTest {
     clientOf(webView)
         .onReceivedHttpError(webView, request("https://a.com/three", "GET", false), response);
 
-    assertTrue("a subresource HTTP error must not cancel the main-frame load's history reset",
+    assertTrue(
+        "a subresource HTTP error must not cancel the main-frame load's history reset",
         webView.mClearHistoryOnCommit);
     assertEquals("https://a.com/three", webView.mPendingUrl);
   }
@@ -230,10 +227,10 @@ public class MaterialWebViewLoadTest {
 
     WebResourceResponse response = mock(WebResourceResponse.class);
     when(response.getStatusCode()).thenReturn(302);
-    clientOf(webView).onReceivedHttpError(
-        webView, request("https://a.com/three", "GET"), response);
+    clientOf(webView).onReceivedHttpError(webView, request("https://a.com/three", "GET"), response);
 
-    assertTrue("a <400 response must not cancel the pending load's history reset",
+    assertTrue(
+        "a <400 response must not cancel the pending load's history reset",
         webView.mClearHistoryOnCommit);
     assertEquals("https://a.com/three", webView.mPendingUrl);
   }
@@ -243,10 +240,10 @@ public class MaterialWebViewLoadTest {
     MaterialWebView webView = createWebView();
     webView.reloadUrl("https://a.com/three");
 
-    clientOf(webView).onReceivedHttpError(
-        webView, request("https://a.com/three", "GET"), null);
+    clientOf(webView).onReceivedHttpError(webView, request("https://a.com/three", "GET"), null);
 
-    assertTrue("a null HTTP error response must not cancel the pending load's history reset",
+    assertTrue(
+        "a null HTTP error response must not cancel the pending load's history reset",
         webView.mClearHistoryOnCommit);
     assertEquals("https://a.com/three", webView.mPendingUrl);
   }

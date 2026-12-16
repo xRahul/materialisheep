@@ -20,4 +20,3 @@ interface ReadableDao {
     @Query("DELETE FROM readable WHERE itemid NOT IN (SELECT itemid FROM saved) AND _id NOT IN (SELECT _id FROM readable ORDER BY _id DESC LIMIT :limit)")
     fun prune(limit: Int = 500): Int
 }
-

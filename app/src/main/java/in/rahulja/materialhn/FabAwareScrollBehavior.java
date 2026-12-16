@@ -73,7 +73,7 @@ public class FabAwareScrollBehavior extends AppBarLayout.ScrollingViewBehavior {
     return axes == ViewCompat.SCROLL_AXIS_VERTICAL
         || super.onStartNestedScroll(
             coordinatorLayout, child, directTargetChild, target, axes, type);
-}
+  }
 
   /**
    * Called when a nested scroll is in progress.

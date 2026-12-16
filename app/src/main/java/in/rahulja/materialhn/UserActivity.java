@@ -41,12 +41,12 @@ import in.rahulja.materialhn.data.UserManager;
 import in.rahulja.materialhn.widget.CommentItemDecoration;
 import in.rahulja.materialhn.widget.SnappyLinearLayoutManager;
 import in.rahulja.materialhn.widget.SubmissionRecyclerViewAdapter;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.lang.ref.WeakReference;
 import java.text.NumberFormat;
 import java.util.Locale;
 import javax.inject.Inject;
 import javax.inject.Named;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 /** An activity that displays a user's profile. */
 public class UserActivity extends ThemedActivity implements Scrollable {
@@ -281,7 +281,8 @@ public class UserActivity extends ThemedActivity implements Scrollable {
   }
 
   private void load() {
-    AppUtils.addDisposable(mDisposables, mUserManager.getUser(mUsername, new UserResponseListener(this)));
+    AppUtils.addDisposable(
+        mDisposables, mUserManager.getUser(mUsername, new UserResponseListener(this)));
   }
 
   @Synthetic

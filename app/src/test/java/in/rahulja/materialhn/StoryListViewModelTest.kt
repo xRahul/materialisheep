@@ -3,7 +3,10 @@ package `in`.rahulja.materialhn
 import `in`.rahulja.materialhn.data.Item
 import `in`.rahulja.materialhn.data.ItemManager
 import kotlinx.coroutines.Dispatchers
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +27,7 @@ class StoryListViewModelTest {
     lateinit var item: Item
 
     private lateinit var viewModel: StoryListViewModel
+
     // Use Unconfined to execute immediately on the current thread (Main in Robolectric)
     private val testDispatcher = Dispatchers.Unconfined
 
@@ -87,7 +91,7 @@ class StoryListViewModelTest {
 
     @Test
     fun getStories_does_nothing_if_data_already_loaded() {
-         // Arrange
+        // Arrange
         val items = arrayOf(item)
         `when`(itemManager.getStories("filter", ItemManager.MODE_DEFAULT)).thenReturn(items)
 
@@ -158,5 +162,4 @@ class StoryListViewModelTest {
         assertNotNull(state.error)
         assertFalse(state.isLoading)
     }
-
 }

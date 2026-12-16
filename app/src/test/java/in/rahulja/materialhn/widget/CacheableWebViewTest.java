@@ -7,14 +7,13 @@ import android.content.Context;
 import android.net.ConnectivityManager;
 import android.webkit.WebSettings;
 import androidx.test.core.app.ApplicationProvider;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
-
-import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
 @RunWith(RobolectricTestRunner.class)
 public class CacheableWebViewTest {
@@ -24,8 +23,12 @@ public class CacheableWebViewTest {
     Context context = ApplicationProvider.getApplicationContext();
     CacheableWebView webView = new CacheableWebView(context);
 
-    assertFalse("File access should be disabled on CacheableWebView", webView.getSettings().getAllowFileAccess());
-    assertFalse("Content access should be disabled on CacheableWebView", webView.getSettings().getAllowContentAccess());
+    assertFalse(
+        "File access should be disabled on CacheableWebView",
+        webView.getSettings().getAllowFileAccess());
+    assertFalse(
+        "Content access should be disabled on CacheableWebView",
+        webView.getSettings().getAllowContentAccess());
   }
 
   @Test
@@ -38,8 +41,8 @@ public class CacheableWebViewTest {
     ConnectivityManager cm =
         (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
     Shadows.shadowOf(cm).setDefaultNetworkActive(false);
-    org.junit.Assert.assertFalse("test must run offline",
-        in.rahulja.materialhn.AppUtils.hasConnection(context));
+    org.junit.Assert.assertFalse(
+        "test must run offline", in.rahulja.materialhn.AppUtils.hasConnection(context));
 
     CacheableWebView webView = new CacheableWebView(context);
     webView.reloadUrl(url);
@@ -73,6 +76,7 @@ public class CacheableWebViewTest {
 
   @Test
   public void testCacheModeOfflineWithoutArchiveIsCacheElseNetwork() {
-    assertEquals(WebSettings.LOAD_CACHE_ELSE_NETWORK, WebViewSettingsPolicy.cacheModeFor(false, false));
+    assertEquals(
+        WebSettings.LOAD_CACHE_ELSE_NETWORK, WebViewSettingsPolicy.cacheModeFor(false, false));
   }
 }

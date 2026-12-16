@@ -181,7 +181,9 @@ spotless {
     }
     kotlin {
         target "src/main/java/**/*.kt", "src/test/java/**/*.kt"
-        ktlint()
+        ktlint().editorConfigOverride([
+            "ktlint_standard_package-name": "disabled"
+        ])
     }
 }
 

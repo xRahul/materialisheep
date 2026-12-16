@@ -6,7 +6,7 @@ package `in`.rahulja.materialhn.data
  */
 class SettleTracker(
     private val intervalMs: Int = DEFAULT_INTERVAL_MS,
-    private val maxMs: Int = DEFAULT_MAX_MS
+    private val maxMs: Int = DEFAULT_MAX_MS,
 ) {
     private var lastLength = -1
 

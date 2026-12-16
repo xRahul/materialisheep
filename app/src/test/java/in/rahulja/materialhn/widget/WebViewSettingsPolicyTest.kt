@@ -1,18 +1,18 @@
 package `in`.rahulja.materialhn.widget
 
 import android.os.Build
-import androidx.webkit.WebSettingsCompat
-import androidx.webkit.WebViewFeature
-import org.mockito.Mockito.mockStatic
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.test.core.app.ApplicationProvider
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mockStatic
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -97,7 +97,7 @@ class WebViewSettingsPolicyTest {
             settings,
             allow = true,
             isSupported = { true },
-            setAllowed = { _, value -> allowed = value }
+            setAllowed = { _, value -> allowed = value },
         )
 
         assertEquals(true, allowed)
@@ -111,7 +111,7 @@ class WebViewSettingsPolicyTest {
             settings,
             allow = false,
             isSupported = { true },
-            setAllowed = { _, value -> allowed = value }
+            setAllowed = { _, value -> allowed = value },
         )
 
         assertEquals(false, allowed)
@@ -142,7 +142,7 @@ class WebViewSettingsPolicyTest {
             settings,
             allow = true,
             isSupported = { false },
-            setAllowed = { _, _ -> called = true }
+            setAllowed = { _, _ -> called = true },
         )
 
         assertFalse(called)

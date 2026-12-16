@@ -175,16 +175,15 @@ public class MaterialWebView extends android.webkit.WebView {
   static class HistoryWebViewClient extends WebViewClient {
     private static final String TAG = "MaterialWebView";
     private static final java.util.Set<String> EXTERNAL_SCHEMES =
-        new java.util.HashSet<>(
-            java.util.Arrays.asList("mailto", "tel", "market", "sms"));
+        new java.util.HashSet<>(java.util.Arrays.asList("mailto", "tel", "market", "sms"));
 
     private WebViewClient mClient;
 
     /**
-     * True when a URL may be opened from page content. http and https load in the
-     * WebView; mailto, tel, sms, market and this app's own scheme are handed to the
-     * system. Everything else (javascript:, file:, content:, intent:, data:) is
-     * dropped, so a page cannot reach local storage or launch arbitrary intents.
+     * True when a URL may be opened from page content. http and https load in the WebView; mailto,
+     * tel, sms, market and this app's own scheme are handed to the system. Everything else
+     * (javascript:, file:, content:, intent:, data:) is dropped, so a page cannot reach local
+     * storage or launch arbitrary intents.
      */
     static boolean isAllowedNavigation(String url) {
       if (TextUtils.isEmpty(url)) {
@@ -207,7 +206,8 @@ public class MaterialWebView extends android.webkit.WebView {
         return true;
       }
       android.net.Uri uri = android.net.Uri.parse(url);
-      String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
+      String scheme =
+          uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(java.util.Locale.ROOT);
       if ("http".equals(scheme) || "https".equals(scheme)) {
         return false;
       }
@@ -215,7 +215,8 @@ public class MaterialWebView extends android.webkit.WebView {
         android.util.Log.w(TAG, "Blocked navigation to scheme: " + scheme);
         return true;
       }
-      android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW, uri);
+      android.content.Intent intent =
+          new android.content.Intent(android.content.Intent.ACTION_VIEW, uri);
       try {
         view.getContext().startActivity(intent);
       } catch (android.content.ActivityNotFoundException ignored) {
@@ -290,9 +291,7 @@ public class MaterialWebView extends android.webkit.WebView {
         // Only local documents need this fallback; remote pages are revealed by
         // onPageCommitVisible, so a late finish for the same URL cannot flash.
         if (TextUtils.equals(webView.mPendingUrl, FILE)
-            && (url == null
-                || TextUtils.equals(url, FILE)
-                || url.startsWith("data:"))) {
+            && (url == null || TextUtils.equals(url, FILE) || url.startsWith("data:"))) {
           view.setVisibility(VISIBLE);
           webView.mPendingUrl = null;
         }
@@ -304,8 +303,7 @@ public class MaterialWebView extends android.webkit.WebView {
     }
 
     @Override
-    public void doUpdateVisitedHistory(
-        android.webkit.WebView view, String url, boolean isReload) {
+    public void doUpdateVisitedHistory(android.webkit.WebView view, String url, boolean isReload) {
       super.doUpdateVisitedHistory(view, url, isReload);
       if (mClient != null) {
         mClient.doUpdateVisitedHistory(view, url, isReload);
@@ -356,10 +354,7 @@ public class MaterialWebView extends android.webkit.WebView {
     @SuppressWarnings("deprecation")
     @Override
     public void onReceivedError(
-        android.webkit.WebView view,
-        int errorCode,
-        String description,
-        String failingUrl) {
+        android.webkit.WebView view, int errorCode, String description, String failingUrl) {
       if (mClient != null) {
         mClient.onReceivedError(view, errorCode, description, failingUrl);
       } else {

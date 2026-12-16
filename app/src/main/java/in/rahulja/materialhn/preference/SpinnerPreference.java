@@ -81,7 +81,7 @@ public abstract class SpinnerPreference extends Preference {
     }
   }
 
-@Override
+  @Override
   public void onBindViewHolder(PreferenceViewHolder holder) {
     super.onBindViewHolder(holder);
     final Spinner spinner = (Spinner) holder.findViewById(R.id.spinner);

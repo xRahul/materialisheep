@@ -1,10 +1,10 @@
 package `in`.rahulja.materialhn
 
-import `in`.rahulja.materialhn.data.HackerNewsClient
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.test.core.app.ApplicationProvider
+import `in`.rahulja.materialhn.data.HackerNewsClient
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
@@ -37,7 +37,7 @@ class NetworkModuleTest {
     private fun createChain(
         url: String,
         requestHeaders: Map<String, String> = emptyMap(),
-        statusCode: Int = 200
+        statusCode: Int = 200,
     ): Interceptor.Chain {
         val requestBuilder = Request.Builder().url(url)
         requestHeaders.forEach { (k, v) -> requestBuilder.header(k, v) }
@@ -46,15 +46,13 @@ class NetworkModuleTest {
         return object : Interceptor.Chain {
             override fun request(): Request = request
 
-            override fun proceed(request: Request): Response {
-                return Response.Builder()
-                    .request(request)
-                    .protocol(Protocol.HTTP_1_1)
-                    .code(statusCode)
-                    .message(if (statusCode == 200) "OK" else "Error")
-                    .body("{}".toResponseBody("application/json".toMediaType()))
-                    .build()
-            }
+            override fun proceed(request: Request): Response = Response.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(statusCode)
+                .message(if (statusCode == 200) "OK" else "Error")
+                .body("{}".toResponseBody("application/json".toMediaType()))
+                .build()
 
             override val followRedirects: Boolean get() = false
             override val followSslRedirects: Boolean get() = false
@@ -94,7 +92,6 @@ class NetworkModuleTest {
             override fun withHostnameVerifier(hostnameVerifier: javax.net.ssl.HostnameVerifier): Interceptor.Chain = this
             override fun withCertificatePinner(certificatePinner: okhttp3.CertificatePinner): Interceptor.Chain = this
             override fun withConnectionPool(connectionPool: okhttp3.ConnectionPool): Interceptor.Chain = this
-
         }
     }
 
@@ -123,7 +120,7 @@ class NetworkModuleTest {
     fun testExplicitNoCache_preserved() {
         val chain = createChain(
             "https://${HackerNewsClient.HOST}/v0/topstories.json",
-            mapOf("Cache-Control" to "no-cache")
+            mapOf("Cache-Control" to "no-cache"),
         )
         val response = interceptor.intercept(chain)
         assertNull(response.header("Cache-Control"))
@@ -171,14 +168,13 @@ class NetworkModuleTest {
         return NetworkModule.ConnectionAwareInterceptor(context)
     }
 
-    private fun trackedResponse(request: Request, code: Int, body: TrackingBody): Response =
-        Response.Builder()
-            .request(request)
-            .protocol(Protocol.HTTP_1_1)
-            .code(code)
-            .message(if (code == 200) "OK" else "Error")
-            .body(body)
-            .build()
+    private fun trackedResponse(request: Request, code: Int, body: TrackingBody): Response = Response.Builder()
+        .request(request)
+        .protocol(Protocol.HTTP_1_1)
+        .code(code)
+        .message(if (code == 200) "OK" else "Error")
+        .body(body)
+        .build()
 
     private fun mockChain(request: Request, vararg responses: Response): Interceptor.Chain {
         val chain = mock(Interceptor.Chain::class.java)
@@ -190,8 +186,7 @@ class NetworkModuleTest {
         return chain
     }
 
-    private fun hnRequest(): Request =
-        Request.Builder().url("https://${HackerNewsClient.HOST}/v0/topstories.json").build()
+    private fun hnRequest(): Request = Request.Builder().url("https://${HackerNewsClient.HOST}/v0/topstories.json").build()
 
     @Test
     fun testForceCache504_retriesWithOriginalRequest() {

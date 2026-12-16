@@ -18,7 +18,6 @@ package in.rahulja.materialhn;
 
 import android.accounts.Account;
 import android.accounts.AccountManager;
-import in.rahulja.materialhn.accounts.AccountSecurity;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.PendingIntent;
@@ -47,12 +46,9 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
-import android.view.WindowManager;
-import com.google.android.material.snackbar.Snackbar;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.WindowMetrics;
-import io.reactivex.rxjava3.disposables.CompositeDisposable;
-import io.reactivex.rxjava3.disposables.Disposable;
 import android.webkit.WebSettings;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -68,12 +64,16 @@ import androidx.core.util.Pair;
 import androidx.core.view.GravityCompat;
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.snackbar.Snackbar;
+import in.rahulja.materialhn.accounts.AccountSecurity;
 import in.rahulja.materialhn.annotation.PublicApi;
 import in.rahulja.materialhn.data.HackerNewsClient;
 import in.rahulja.materialhn.data.Item;
 import in.rahulja.materialhn.data.WebItem;
 import in.rahulja.materialhn.widget.LinkTouchListener;
 import in.rahulja.materialhn.widget.PopupMenu;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -167,8 +167,7 @@ public class AppUtils {
           @Override
           public void onLinkClick(TextView widget, ClickableSpan span) {
             if (span instanceof URLSpan) {
-              openWebUrlExternal(
-                  widget.getContext(), null, ((URLSpan) span).getURL(), null);
+              openWebUrlExternal(widget.getContext(), null, ((URLSpan) span).getURL(), null);
             } else {
               span.onClick(widget);
             }
@@ -200,7 +199,8 @@ public class AppUtils {
     String processed = CodeBlockFormatter.preprocessCodeTags(htmlText);
     // noinspection InlinedApi
     CharSequence spanned =
-        Html.fromHtml(processed, compact ? Html.FROM_HTML_MODE_COMPACT : Html.FROM_HTML_MODE_LEGACY);
+        Html.fromHtml(
+            processed, compact ? Html.FROM_HTML_MODE_COMPACT : Html.FROM_HTML_MODE_LEGACY);
     return trim(CodeBlockFormatter.formatCodeBlocks(spanned));
   }
 
@@ -214,15 +214,15 @@ public class AppUtils {
   public static Intent makeSendIntentChooser(Context context, Uri data) {
     // use ACTION_SEND_MULTIPLE instead of ACTION_SEND to filter out
     // share receivers that accept only EXTRA_TEXT but not EXTRA_STREAM
-    Intent sendIntent = new Intent(Intent.ACTION_SEND_MULTIPLE)
-        .setType("text/plain")
-        .putParcelableArrayListExtra(
-            Intent.EXTRA_STREAM, new ArrayList<>(java.util.List.of(data)))
-        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    Intent sendIntent =
+        new Intent(Intent.ACTION_SEND_MULTIPLE)
+            .setType("text/plain")
+            .putParcelableArrayListExtra(
+                Intent.EXTRA_STREAM, new ArrayList<>(java.util.List.of(data)))
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
     sendIntent.setClipData(android.content.ClipData.newRawUri("", data));
     return Intent.createChooser(sendIntent, context.getString(R.string.share_file));
   }
-
 
   /**
    * Opens a web item externally, showing a popup menu to choose between the article and comments.
@@ -248,17 +248,16 @@ public class AppUtils {
     popupMenu
         .create(context, anchor, GravityCompat.END)
         .inflate(R.menu.menu_share)
-        .setOnMenuItemClickListener(
-            menuItem -> {
-              openWebUrlExternal(
-                  context,
-                  item,
-                  menuItem.getItemId() == R.id.menu_article
-                      ? item.getUrl()
-                      : String.format(HackerNewsClient.WEB_ITEM_PATH, item.getId()),
-                  session);
-              return true;
-            })
+        .setOnMenuItemClickListener(menuItem -> {
+          openWebUrlExternal(
+              context,
+              item,
+              menuItem.getItemId() == R.id.menu_article
+                  ? item.getUrl()
+                  : String.format(HackerNewsClient.WEB_ITEM_PATH, item.getId()),
+              session);
+          return true;
+        })
         .show();
   }
 
@@ -286,16 +285,15 @@ public class AppUtils {
     popupMenu
         .create(context, anchor, GravityCompat.END)
         .inflate(R.menu.menu_share)
-        .setOnMenuItemClickListener(
-            menuItem -> {
-              share(
-                  context,
-                  item.getDisplayedTitle(),
-                  menuItem.getItemId() == R.id.menu_article
-                      ? item.getUrl()
-                      : String.format(HackerNewsClient.WEB_ITEM_PATH, item.getId()));
-              return true;
-            })
+        .setOnMenuItemClickListener(menuItem -> {
+          share(
+              context,
+              item.getDisplayedTitle(),
+              menuItem.getItemId() == R.id.menu_article
+                  ? item.getUrl()
+                  : String.format(HackerNewsClient.WEB_ITEM_PATH, item.getId()));
+          return true;
+        })
         .show();
   }
 
@@ -666,19 +664,18 @@ public class AppUtils {
     Context context = fab.getContext();
     fab.setImageResource(
         commentMode ? R.drawable.ic_reply_white_24dp : R.drawable.ic_zoom_out_map_white_24dp);
-    fab.setOnClickListener(
-        v -> {
-          if (commentMode) {
-            context.startActivity(
-                new Intent(context, ComposeActivity.class)
-                    .putExtra(ComposeActivity.EXTRA_PARENT_ID, item.getId())
-                    .putExtra(
-                        ComposeActivity.EXTRA_PARENT_TEXT,
-                        item instanceof Item ? ((Item) item).getText() : null));
-          } else if (listener != null) {
-            listener.onClick(v);
-          }
-        });
+    fab.setOnClickListener(v -> {
+      if (commentMode) {
+        context.startActivity(
+            new Intent(context, ComposeActivity.class)
+                .putExtra(ComposeActivity.EXTRA_PARENT_ID, item.getId())
+                .putExtra(
+                    ComposeActivity.EXTRA_PARENT_TEXT,
+                    item instanceof Item ? ((Item) item).getText() : null));
+      } else if (listener != null) {
+        listener.onClick(v);
+      }
+    });
   }
 
   /**
@@ -695,8 +692,8 @@ public class AppUtils {
   }
 
   /**
-   * True when a WebView load was cancelled rather than failed. A superseded
-   * navigation reports net::ERR_ABORTED, which must not surface as an error.
+   * True when a WebView load was cancelled rather than failed. A superseded navigation reports
+   * net::ERR_ABORTED, which must not surface as an error.
    *
    * @param error The error delivered by the WebView client.
    * @return True when the load was cancelled.
@@ -853,8 +850,8 @@ public class AppUtils {
   /**
    * Gets the ID from a data URI.
    *
-   * Only this app's own scheme and Hacker News web links are accepted, so a link
-   * from any other site cannot be used to open an arbitrary item or user.
+   * <p>Only this app's own scheme and Hacker News web links are accepted, so a link from any other
+   * site cannot be used to open an arbitrary item or user.
    *
    * @param intent The intent to get the URI from.
    * @param altParamId The alternate parameter ID to use.
@@ -1080,13 +1077,11 @@ public class AppUtils {
       WindowInsetsController controller = window.getInsetsController();
       if (controller != null) {
         if (fullscreen) {
-          controller.hide(
-              WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+          controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
           controller.setSystemBarsBehavior(
               WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         } else {
-          controller.show(
-              WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+          controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
           controller.setSystemBarsBehavior(originalBehavior);
         }
       }
