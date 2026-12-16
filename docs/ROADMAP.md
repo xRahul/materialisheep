@@ -29,19 +29,15 @@ Store readiness and security hardening — see
 
 Reliability and maintenance, in rough order:
 
-1. Surface fetch failures in the UI instead of logging them; add an error state to
-   `StoryListViewModel` and to `HackerNewsClient` listeners.
-2. Return cancellable handles from `HackerNewsClient` async methods and dispose
-   them with the view lifecycle.
-3. Cherry-pick upstream test suites that this fork lacks: `AppUtils` resource and
-   intent tests, `Preferences` parsing tests, `FileDownloader` path-traversal test,
-   `HackerNewsClient` error tests.
-4. Dependency bumps from upstream: Kotlin 2.4.0, KSP 2.3.9, OkHttp 5.5.0,
-   AppCompat 1.8.0, Dagger 2.60.1. Verify CodeQL and R8 after each bump.
-5. Split `Preferences.java` into per-concern objects over `SharedPreferences`
-   (no DataStore migration: it buys nothing here and costs a rewrite).
-6. Room: replace the `SharedFlow` event bus with per-query `Flow`, removing the
-   lossy broadcast.
+1. Cherry-pick upstream test suites this fork still lacks: `FileDownloader`
+   path-traversal test and remaining `HackerNewsClient` error tests.
+2. Room: replace the `SharedFlow` event bus with per-query `Flow`, removing the
+   lossy broadcast. Needs device verification of snackbar/undo and bookmark
+   refresh behaviour.
+3. Dependency follow-ups from upstream: KSP 2.3.9 and OkHttp 5.5.0 when
+   compatible; verify CodeQL and R8 after each bump.
+4. Complete the manual device smoke pass for the article tab and the bundled
+   PDF viewer.
 
 ## Later
 

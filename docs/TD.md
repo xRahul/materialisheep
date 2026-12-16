@@ -9,9 +9,9 @@ minSdk 31, targetSdk/compileSdk 36.
   `SearchActivity`, `ThreadPreviewActivity`), RecyclerView adapters in `widget/`.
 - **View models** — Kotlin `ViewModel` + `StateFlow`/`LiveData` (`StoryListViewModel`,
   `FullscreenViewModel`).
-- **Domain/data** — `ItemManager` interface, `HackerNewsClient` (official Firebase API),
-  `AlgoliaClient` (search), `FavoriteManager`, `SessionManager`, `ReadabilityManager`,
-  `LocalCache` (Room-backed).
+- **Domain/data** — `ItemManager` interface (extends the narrow blocking `ItemReader`
+  port), `HackerNewsClient` (official Firebase API), `AlgoliaClient` (search),
+  `FavoriteManager`, `SessionManager`, `ReadabilityManager`, `LocalCache` (Room-backed).
 - **Platform** — sync adapter stack, JobScheduler refresh, home-screen widget, WebView.
 
 ## 2. Dependency injection
@@ -70,9 +70,9 @@ offline vote/save actions; `ItemSyncJobService` schedules periodic refresh;
 
 ### Persistence
 
-Room database `MaterialisticDatabase` v6 (`saved`, `read`, `readable`, `syncqueue`),
+Room database `MaterialisticDatabase` v7 (`saved`, `read`, `readable`, `syncqueue`),
 schema exported to `app/schemas/`. Writes publish a `SharedFlow`, exposed to the UI
-as `LiveData`.
+as `LiveData`; the per-query `Flow` migration is tracked in `docs/ROADMAP.md`.
 
 ## 4. Security controls
 
@@ -123,10 +123,22 @@ skipped when `Build.FINGERPRINT == "robolectric"`. Instrumented tests live in
 
 ## 7. Known technical debt
 
-- `HackerNewsClient` async APIs return no `Disposable`, so callers cannot cancel
-  work after the UI dies.
-- `StoryListViewModel` logs fetch failures without surfacing an error state.
-- RxJava 3 and coroutines coexist.
-- `Preferences.java` is a monolith over `SharedPreferences`.
-- Google Gson reflects over `HackerNewsItem` fields; renaming a field without
-  `@SerializedName` breaks parsing.
+- `ItemManager` still carries the Rx callback APIs alongside the inherited
+  `ItemReader` blocking port; new blocking consumers should depend on `ItemReader`.
+- RxJava 3 and coroutines coexist; see the concurrency rule below.
+- Room change notifications still use the `SharedFlow` event bus; the per-query
+  `Flow` migration is tracked in `docs/ROADMAP.md`.
+
+## 8. Concurrency rule
+
+New asynchronous code uses Kotlin coroutines and `StateFlow`/`Flow` (see
+`StoryListViewModel`, `ThreadPreviewViewModel`). RxJava 3 stays at the existing
+data-layer edges (`ItemManager` async callbacks, `SyncDelegate`, local cache writes)
+and is not expanded. Blocking reads on worker threads use `ItemReader`.
+
+## 9. Tooling
+
+Report-only evaluation tasks are configured for Kover coverage, Detekt static
+analysis and Spotless formatting (`./gradlew koverXmlReportDebug detekt spotlessCheck`).
+CI uploads the Kover/Detekt reports without gating on them; Android Lint remains the
+blocking static-analysis gate.
