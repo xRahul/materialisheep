@@ -20,7 +20,6 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.widget.EditText;
 import android.widget.ImageButton;
@@ -45,7 +44,10 @@ import in.rahulja.materialhn.widget.ArticleUrlPolicy;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import in.rahulja.materialhn.widget.CacheableWebView;
 import in.rahulja.materialhn.widget.MaterialWebView;
+import in.rahulja.materialhn.widget.PdfOpener;
 import in.rahulja.materialhn.widget.PopupMenu;
+import in.rahulja.materialhn.widget.WebFindInPage;
+import in.rahulja.materialhn.widget.WebMenuActions;
 import in.rahulja.materialhn.widget.WebViewSettingsPolicy;
 import java.io.EOFException;
 import java.io.File;
@@ -54,7 +56,6 @@ import java.io.RandomAccessFile;
 import java.lang.ref.WeakReference;
 import javax.inject.Inject;
 import javax.inject.Named;
-import okhttp3.Call;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
@@ -82,9 +83,8 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   private final Preferences.Observable mPreferenceObservable = new Preferences.Observable();
   @Synthetic ImageButton mButtonRefresh;
   private ViewSwitcher mControls;
-  private EditText mEditText;
+  private WebFindInPage mFindInPage;
   private View mButtonMore;
-  private View mButtonNext;
   protected ProgressBar mProgressBar;
   private boolean mFullscreen;
   private boolean mIsPdf;
@@ -103,6 +103,20 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   private boolean mUpgradedFromHttp;
   private boolean mMainFrameHttpError;
   private boolean mIsRemoteContent = true;
+  private final WebMenuActions mMenuActions =
+      new WebMenuActions(
+          new WebMenuActions.Host() {
+            @Override
+            public void showFontPreferences() {
+              showPreferences();
+            }
+
+            @Override
+            public void toggleReadability() {
+              mReadability = !mReadability;
+              load();
+            }
+          });
 
   @Override
   public void onAttach(Context context) {
@@ -155,9 +169,10 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     mFragmentView.findViewById(R.id.web_error_open).setOnClickListener(v -> openInBrowser());
     mButtonRefresh = (ImageButton) mFragmentView.findViewById(R.id.button_refresh);
     mButtonMore = mFragmentView.findViewById(R.id.button_more);
-    mButtonNext = mFragmentView.findViewById(R.id.button_next);
-    mButtonNext.setEnabled(false);
-    mEditText = (EditText) mFragmentView.findViewById(R.id.edittext);
+    mFindInPage =
+        new WebFindInPage(
+            (EditText) mFragmentView.findViewById(R.id.edittext),
+            mFragmentView.findViewById(R.id.button_next));
     setUpWebControls(mFragmentView);
     setUpWebView(mFragmentView);
 
@@ -230,13 +245,7 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
 
   @Override
   public boolean onMenuItemSelected(MenuItem item) {
-    if (item.getItemId() == R.id.menu_font_options) {
-      showPreferences();
-      return true;
-    }
-    if (item.getItemId() == R.id.menu_readability) {
-      mReadability = !mReadability;
-      load();
+    if (mMenuActions.handle(item)) {
       return true;
     }
     return super.onMenuItemSelected(item);
@@ -303,8 +312,7 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     mControls = null;
     mButtonRefresh = null;
     mButtonMore = null;
-    mButtonNext = null;
-    mEditText = null;
+    mFindInPage = null;
     mProgressBar = null;
     mFragmentView = null;
     super.onDestroyView();
@@ -503,10 +511,10 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
     view.findViewById(R.id.button_find)
         .setOnClickListener(
             v -> {
-              if (mEditText != null) {
-                mEditText.requestFocus();
+              if (mFindInPage != null) {
+                mFindInPage.requestFocus();
+                mFindInPage.toggleSoftKeyboard(getActivity(), true);
               }
-              toggleSoftKeyboard(true);
               if (mControls != null) {
                 mControls.showNext();
               }
@@ -523,11 +531,14 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
         });
     view.findViewById(R.id.button_exit)
         .setOnClickListener(v -> mFullscreenViewModel.setFullscreen(false));
-    mButtonNext.setOnClickListener(v -> {
-      if (mWebView != null) {
-        mWebView.findNext(true);
-      }
-    });
+    if (mFindInPage != null) {
+      mFindInPage.setNextClickListener(
+          v -> {
+            if (mWebView != null) {
+              mWebView.findNext(true);
+            }
+          });
+    }
     mButtonMore.setOnClickListener(
         v ->
             mPopupMenu
@@ -555,11 +566,13 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
                     })
                 .setMenuItemVisible(R.id.menu_font_options, fontEnabled())
                 .show());
-    mEditText.setOnEditorActionListener(
-        (v, actionId, event) -> {
-          findInPage();
-          return true;
-        });
+    if (mFindInPage != null) {
+      mFindInPage.setEditorActionListener(
+          (v, actionId, event) -> {
+            mFindInPage.find(mWebView, getActivity());
+            return true;
+          });
+    }
   }
 
   private void setUpWebView(View view) {
@@ -877,61 +890,10 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   }
 
   private void reset() {
-    if (mEditText != null) {
-      mEditText.setText(null);
-    }
-    if (mButtonNext != null) {
-      mButtonNext.setEnabled(false);
-    }
-    toggleSoftKeyboard(false);
-    if (mWebView != null) {
+    if (mFindInPage != null) {
+      mFindInPage.reset(getActivity(), mWebView);
+    } else if (mWebView != null) {
       mWebView.clearMatches();
-    }
-  }
-
-  private void findInPage() {
-    if (mEditText == null || mWebView == null) {
-      return;
-    }
-    String query = mEditText.getText().toString().trim();
-    if (TextUtils.isEmpty(query)) {
-      return;
-    }
-    mWebView.setFindListener(
-        (activeMatchOrdinal, numberOfMatches, isDoneCounting) -> {
-          if (isDoneCounting) {
-            handleFindResults(numberOfMatches);
-          }
-        });
-    mWebView.findAllAsync(query);
-  }
-
-  private void handleFindResults(int numberOfMatches) {
-    if (mButtonNext != null) {
-      mButtonNext.setEnabled(numberOfMatches > 0);
-    }
-    if (numberOfMatches == 0) {
-      if (getContext() != null) {
-        Toast.makeText(getContext(), R.string.no_matches, Toast.LENGTH_SHORT).show();
-      }
-    } else {
-      toggleSoftKeyboard(false);
-    }
-  }
-
-  private void toggleSoftKeyboard(boolean visible) {
-    if (getActivity() == null || mEditText == null) {
-      return;
-    }
-    InputMethodManager imm =
-        (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-    if (imm == null) {
-      return;
-    }
-    if (visible) {
-      imm.showSoftInput(mEditText, InputMethodManager.SHOW_IMPLICIT);
-    } else {
-      imm.hideSoftInputFromWindow(mEditText.getWindowToken(), 0);
     }
   }
 
@@ -967,20 +929,20 @@ public class WebFragment extends LazyLoadFragment implements Scrollable, KeyDele
   }
 
   private void downloadFileAndRenderPdf(String url) {
-    mFileDownloader.downloadFile(
-        url,
-        PDF_MIME_TYPE,
-        new FileDownloader.FileDownloaderCallback() {
-          @Override
-          public void onFailure(Call call, IOException e) {
-            offerExternalApp(url);
-          }
+    new PdfOpener(mFileDownloader)
+        .open(
+            url,
+            new PdfOpener.Callback() {
+              @Override
+              public void onFailure() {
+                offerExternalApp(url);
+              }
 
-          @Override
-          public void onSuccess(String filePath) {
-            reloadUrl(PDF_LOADER_URL, filePath);
-          }
-        });
+              @Override
+              public void onFileReady(String filePath) {
+                reloadUrl(PDF_LOADER_URL, filePath);
+              }
+            });
   }
 
   static class ReadabilityCallback implements ReadabilityClient.Callback {
