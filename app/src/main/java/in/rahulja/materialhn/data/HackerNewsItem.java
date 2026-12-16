@@ -36,6 +36,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StrikethroughSpan;
 import android.text.style.StyleSpan;
 import android.view.View;
+import com.google.gson.annotations.SerializedName;
 
 import in.rahulja.materialhn.AppUtils;
 import in.rahulja.materialhn.Navigable;
@@ -49,31 +50,31 @@ class HackerNewsItem implements Item {
     private static final String AUTHOR_SEPARATOR = " - ";
 
     // The item's unique id. Required.
-    @Keep private long id;
+    @Keep @SerializedName("id") private long id;
     // true if the item is deleted.
-    @Keep private boolean deleted;
+    @Keep @SerializedName("deleted") private boolean deleted;
     // The type of item. One of "job", "story", "comment", "poll", or "pollopt".
-    @Keep private String type;
+    @Keep @SerializedName("type") private String type;
     // The username of the item's author.
-    @Keep private String by;
+    @Keep @SerializedName("by") private String by;
     // Creation date of the item, in Unix Time.
-    @Keep private long time;
+    @Keep @SerializedName("time") private long time;
     // The comment, Ask HN, or poll text. HTML.
-    @Keep private String text;
+    @Keep @SerializedName("text") private String text;
     // true if the item is dead.
-    @Keep private boolean dead;
+    @Keep @SerializedName("dead") private boolean dead;
     // The item's parent. For comments, either another comment or the relevant story. For pollopts, the relevant poll.
-    @Keep private long parent;
+    @Keep @SerializedName("parent") private long parent;
     // The ids of the item's comments, in ranked display order.
-    @Keep private long[] kids;
+    @Keep @SerializedName("kids") private long[] kids;
     // The URL of the story.
-    @Keep private String url;
+    @Keep @SerializedName("url") private String url;
     // The story's score, or the votes for a pollopt.
-    @Keep private int score;
+    @Keep @SerializedName("score") private int score;
     // The title of the story or poll.
-    @Keep private String title;
+    @Keep @SerializedName("title") private String title;
     // In the case of stories or polls, the total comment count.
-    @Keep private int descendants = -1;
+    @Keep @SerializedName("descendants") private int descendants = -1;
 
     // view state
     private boolean favorite;
