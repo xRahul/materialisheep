@@ -125,6 +125,47 @@ def test_generate_changelog_empty_fallback_and_apk_checksums(monkeypatch, tmp_pa
     assert "### 📦 Assets & Verification" in out
 
 
+def test_sync_fdroid_recipe_updates_version_and_appends_build_idempotently(tmp_path):
+    import yaml
+
+    recipe = tmp_path / "recipe.yml"
+    recipe.write_text(
+        "License: GPL-3.0-or-later\n"
+        "Builds:\n"
+        "  - versionName: 4.7.6\n"
+        "    versionCode: 109\n"
+        "    commit: v4.7.6\n"
+        "    gradle:\n"
+        "      - yes\n"
+        "      - -PversionCode=109\n"
+        "      - -PversionName=4.7.6\n"
+        "AutoUpdateMode: Version\n"
+        "UpdateCheckMode: Tags\n"
+        "CurrentVersion: 4.7.6\n"
+        "CurrentVersionCode: 109\n"
+    )
+
+    rh.sync_fdroid_recipe(str(recipe), "4.7.7", 110, "v4.7.7")
+    data = yaml.safe_load(recipe.read_text())
+    assert data["CurrentVersion"] == "4.7.7"
+    assert data["CurrentVersionCode"] == 110
+    assert len(data["Builds"]) == 2
+    assert data["Builds"][-1]["versionName"] == "4.7.7"
+    assert data["Builds"][-1]["versionCode"] == 110
+    assert data["Builds"][-1]["commit"] == "v4.7.7"
+    assert data["UpdateCheckMode"] == "Tags"
+
+    rh.sync_fdroid_recipe(str(recipe), "4.7.7", 110, "v4.7.7")
+    assert len(yaml.safe_load(recipe.read_text())["Builds"]) == 2
+
+
+def test_sync_fdroid_recipe_rejects_missing_auto_update(tmp_path):
+    recipe = tmp_path / "bad.yml"
+    recipe.write_text("Builds: []\n")
+    with pytest.raises(ValueError):
+        rh.sync_fdroid_recipe(str(recipe), "4.7.7", 110, "v4.7.7")
+
+
 def test_version_properties_round_trip(tmp_path):
     props_file = tmp_path / "version.properties"
     assert rh.read_version_properties(str(props_file))["VERSION_MAJOR"] == "3"

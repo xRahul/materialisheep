@@ -260,6 +260,29 @@ def generate_changelog(
     return "\n".join(lines)
 
 
+def sync_fdroid_recipe(filepath: str, version: str, code: int, tag: str) -> None:
+    """Updates the F-Droid recipe current version and appends a Builds entry."""
+    with open(filepath, "r", encoding="utf-8") as f:
+        text = f.read()
+    if "\nAutoUpdateMode:" not in text:
+        raise ValueError(f"{filepath} has no AutoUpdateMode section")
+    text = re.sub(r"(?m)^CurrentVersion:.*$", f"CurrentVersion: {version}", text)
+    text = re.sub(r"(?m)^CurrentVersionCode:.*$", f"CurrentVersionCode: {code}", text)
+    if not re.search(rf"(?m)^\s+versionCode:\s*{int(code)}\s*$", text):
+        build_block = (
+            f"  - versionName: {version}\n"
+            f"    versionCode: {code}\n"
+            f"    commit: {tag}\n"
+            "    gradle:\n"
+            "      - yes\n"
+            f"      - -PversionCode={code}\n"
+            f"      - -PversionName={version}\n"
+        )
+        text = text.replace("\nAutoUpdateMode:", "\n" + build_block + "\nAutoUpdateMode:", 1)
+    with open(filepath, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 def run_tests() -> None:
     print("Running release_helper tests...")
     # Test 1: Patch bump
@@ -306,6 +329,16 @@ def main():
     ch_parser.add_argument("--apk-dir", default=None, help="Path to release APK directory for checksums")
     ch_parser.add_argument("--output", default=None, help="Output markdown file path")
 
+    recipe_parser = subparsers.add_parser(
+        "sync-recipe", help="Sync the F-Droid recipe to a release version"
+    )
+    recipe_parser.add_argument(
+        "--file", default="metadata/in.rahulja.materialhn.yml", help="Path to F-Droid recipe"
+    )
+    recipe_parser.add_argument("--version", required=True, help="Release version, e.g. 4.7.7")
+    recipe_parser.add_argument("--code", type=int, required=True, help="Release versionCode")
+    recipe_parser.add_argument("--tag", required=True, help="Release tag, e.g. v4.7.7")
+
     # Test argument
     parser.add_argument("--test", action="store_true", help="Run self-tests")
 
@@ -347,6 +380,10 @@ def main():
         print(f"BUMPED_VERSION={full_version_str}")
         print(f"BUMPED_TAG={new_tag_str}")
         print(f"BUMPED_CODE={new_code}")
+
+    elif args.command == "sync-recipe":
+        sync_fdroid_recipe(args.file, args.version, args.code, args.tag)
+        print(f"Recipe synced to {args.version} ({args.code}) {args.tag}")
 
     elif args.command == "changelog":
         prev_tag = args.prev_tag or get_previous_tag(args.curr_tag)
