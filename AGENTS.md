@@ -45,7 +45,7 @@ Instructions for agents and automated systems working with this repository.
 
 - **Gradle Version:** 9.9.4 (wrapper)
 - **Android Gradle Plugin (AGP):** 9.5.3
-- **Kotlin:** 2.4.21 (KSP 2.3.8; kapt-free — Dagger + Room use KSP)
+- **Kotlin:** 2.4.21 (KSP 2.3.15; kapt-free — Dagger + Room use KSP)
 - The Gradle wrapper (`./gradlew`) is included and should be used for all build commands.
 
 ### 4. CodeQL Analysis
