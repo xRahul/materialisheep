@@ -87,6 +87,8 @@ public class ListFragment extends BaseListFragment {
   @Named(POPULAR)
   ItemManager mPopularItemManager;
 
+  @Inject MaterialisticDatabase mDatabase;
+
   private StoryListViewModel mStoryListViewModel;
   private View mErrorView;
   private View mEmptyView;
@@ -188,9 +190,7 @@ public class ListFragment extends BaseListFragment {
   @Override
   public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
     super.onViewCreated(view, savedInstanceState);
-    MaterialisticDatabase.getInstance(getContext())
-        .getLiveData()
-        .observe(getViewLifecycleOwner(), mObserver);
+    mDatabase.getLiveData().observe(getViewLifecycleOwner(), mObserver);
     String managerClassName = getArguments().getString(EXTRA_ITEM_MANAGER);
     ItemManager itemManager;
     if (TextUtils.equals(managerClassName, AlgoliaClient.class.getName())) {

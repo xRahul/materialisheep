@@ -135,6 +135,7 @@ public class StoryRecyclerViewAdapter extends
     private final CompositeDisposable mDisposables = new CompositeDisposable();
     @Inject
     SessionManager mSessionManager;
+    @Inject MaterialisticDatabase mDatabase;
     @Synthetic
     final SortedList<Item> mItems = new SortedList<>(Item.class, mSortedListCallback);
     @Synthetic
@@ -335,7 +336,7 @@ public class StoryRecyclerViewAdapter extends
     @Override
     public void onAttachedToRecyclerView(RecyclerView recyclerView) {
         super.onAttachedToRecyclerView(recyclerView);
-        MaterialisticDatabase.getInstance(recyclerView.getContext()).getLiveData().observeForever(mObserver);
+        mDatabase.getLiveData().observeForever(mObserver);
         mItemTouchHelper.attachToRecyclerView(recyclerView);
         if (mTouchListener == null) {
             mTouchListener = new RecyclerView.SimpleOnItemTouchListener() {
@@ -364,7 +365,7 @@ public class StoryRecyclerViewAdapter extends
     public void onDetachedFromRecyclerView(RecyclerView recyclerView) {
         super.onDetachedFromRecyclerView(recyclerView);
         mDisposables.clear();
-        MaterialisticDatabase.getInstance(recyclerView.getContext()).getLiveData().removeObserver(mObserver);
+        mDatabase.getLiveData().removeObserver(mObserver);
         if (mTouchListener != null) {
             recyclerView.removeOnItemTouchListener(mTouchListener);
         }

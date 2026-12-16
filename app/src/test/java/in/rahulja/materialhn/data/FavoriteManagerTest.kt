@@ -50,7 +50,7 @@ class FavoriteManagerTest {
         `when`(database.getSavedStoriesDao()).thenReturn(savedStoriesDao)
         `when`(database.getLiveData()).thenReturn(androidx.lifecycle.MutableLiveData<Uri>())
 
-        favoriteManager = FavoriteManager(localCache, Schedulers.trampoline(), savedStoriesDao)
+        favoriteManager = FavoriteManager(localCache, Schedulers.trampoline(), savedStoriesDao, database)
     }
 
     @After

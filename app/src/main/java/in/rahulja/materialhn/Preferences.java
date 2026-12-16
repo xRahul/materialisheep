@@ -26,7 +26,6 @@ import android.util.Log;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -42,6 +41,10 @@ import androidx.preference.PreferenceManager;
 import in.rahulja.materialhn.annotation.PublicApi;
 import in.rahulja.materialhn.annotation.Synthetic;
 import in.rahulja.materialhn.data.AlgoliaPopularClient;
+import in.rahulja.materialhn.preference.AccountPreferences;
+import in.rahulja.materialhn.preference.DisplayPreferences;
+import in.rahulja.materialhn.preference.InteractionPreferences;
+import in.rahulja.materialhn.preference.PreferenceStore;
 import in.rahulja.materialhn.preference.ThemePreference;
 
 @SuppressWarnings("WeakerAccess")
@@ -50,8 +53,6 @@ import in.rahulja.materialhn.preference.ThemePreference;
  * A utility class for accessing and modifying application preferences.
  */
 public class Preferences {
-    private static final String DRAFT_PREFIX = "draft_%1$s";
-    private static final String PREFERENCES_DRAFT = "_drafts";
     @VisibleForTesting
     static volatile Boolean sReleaseNotesSeen = null;
 
@@ -102,7 +103,7 @@ public class Preferences {
      * @param context The application context.
      */
     public static void migrate(Context context) {
-        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(context);
+        SharedPreferences sp = PreferenceStore.defaultPreferences(context);
         SharedPreferences.Editor editor = sp.edit();
         for (BoolToStringPref pref : PREF_MIGRATION) {
             if (pref.isChanged(context, sp)) {
@@ -124,7 +125,7 @@ public class Preferences {
      * @return True if the list item view is a card view, false otherwise.
      */
     public static boolean isListItemCardView(Context context) {
-        return get(context, R.string.pref_list_item_view, false);
+        return DisplayPreferences.isListItemCardView(context);
     }
 
     /**
@@ -134,8 +135,7 @@ public class Preferences {
      * @return True if the search results are sorted by recent, false otherwise.
      */
     public static boolean isSortByRecent(Context context) {
-        return get(context, R.string.pref_search_sort, R.string.pref_search_sort_value_recent)
-                .equals(context.getString(R.string.pref_search_sort_value_recent));
+        return DisplayPreferences.isSortByRecent(context);
     }
 
     /**
@@ -145,8 +145,7 @@ public class Preferences {
      * @param byRecent True to sort by recent, false otherwise.
      */
     public static void setSortByRecent(Context context, boolean byRecent) {
-        set(context, R.string.pref_search_sort, context.getString(
-                byRecent ? R.string.pref_search_sort_value_recent : R.string.pref_search_sort_value_default));
+        DisplayPreferences.setSortByRecent(context, byRecent);
     }
 
     /**
@@ -156,15 +155,7 @@ public class Preferences {
      * @return The default story view mode.
      */
     public static StoryViewMode getDefaultStoryView(Context context) {
-        String pref = get(context, R.string.pref_story_display,
-                R.string.pref_story_display_value_article);
-        if (TextUtils.equals(context.getString(R.string.pref_story_display_value_comments), pref)) {
-            return StoryViewMode.Comment;
-        }
-        if (TextUtils.equals(context.getString(R.string.pref_story_display_value_readability), pref)) {
-            return StoryViewMode.Readability;
-        }
-        return StoryViewMode.Article;
+        return DisplayPreferences.getDefaultStoryView(context);
     }
 
     /**
@@ -174,7 +165,7 @@ public class Preferences {
      * @return True if the external browser is enabled, false otherwise.
      */
     public static boolean externalBrowserEnabled(Context context) {
-        return get(context, R.string.pref_external, false);
+        return InteractionPreferences.externalBrowserEnabled(context);
     }
 
     /**
@@ -184,7 +175,7 @@ public class Preferences {
      * @return True if color coding is enabled, false otherwise.
      */
     public static boolean colorCodeEnabled(Context context) {
-        return get(context, R.string.pref_color_code, true);
+        return DisplayPreferences.colorCodeEnabled(context);
     }
 
     /**
@@ -194,7 +185,7 @@ public class Preferences {
      * @return The color code opacity.
      */
     public static int colorCodeOpacity(Context context) {
-        return getInt(context, R.string.pref_color_code_opacity, 100);
+        return DisplayPreferences.colorCodeOpacity(context);
     }
 
     /**
@@ -204,7 +195,7 @@ public class Preferences {
      * @return True if smooth scrolling is enabled, false otherwise.
      */
     public static boolean smoothScrollEnabled(Context context) {
-        return get(context, R.string.pref_smooth_scroll, true);
+        return DisplayPreferences.smoothScrollEnabled(context);
     }
 
     /**
@@ -214,7 +205,7 @@ public class Preferences {
      * @return True if the thread indicator is enabled, false otherwise.
      */
     public static boolean threadIndicatorEnabled(Context context) {
-        return get(context, R.string.pref_thread_indicator, true);
+        return DisplayPreferences.threadIndicatorEnabled(context);
     }
 
     /**
@@ -224,7 +215,7 @@ public class Preferences {
      * @return True if highlighting updated items is enabled, false otherwise.
      */
     public static boolean highlightUpdatedEnabled(Context context) {
-        return get(context, R.string.pref_highlight_updated, true);
+        return DisplayPreferences.highlightUpdatedEnabled(context);
     }
 
     /**
@@ -234,7 +225,7 @@ public class Preferences {
      * @return True if items are automatically marked as viewed, false otherwise.
      */
     public static boolean autoMarkAsViewed(Context context) {
-        return get(context, R.string.pref_auto_viewed, false);
+        return DisplayPreferences.autoMarkAsViewed(context);
     }
 
     /**
@@ -244,7 +235,7 @@ public class Preferences {
      * @return True if navigation is enabled, false otherwise.
      */
     public static boolean navigationEnabled(Context context) {
-        return get(context, R.string.pref_navigation, false);
+        return InteractionPreferences.navigationEnabled(context);
     }
 
     /**
@@ -254,7 +245,7 @@ public class Preferences {
      * @return True if navigation vibration is enabled, false otherwise.
      */
     public static boolean navigationVibrationEnabled(Context context) {
-        return get(context, R.string.pref_navigation_vibrate, true);
+        return InteractionPreferences.navigationVibrationEnabled(context);
     }
 
     /**
@@ -264,7 +255,7 @@ public class Preferences {
      * @return True if custom tabs are enabled, false otherwise.
      */
     public static boolean customTabsEnabled(Context context) {
-        return get(context, R.string.pref_custom_tab, true);
+        return InteractionPreferences.customTabsEnabled(context);
     }
 
     /**
@@ -275,8 +266,7 @@ public class Preferences {
      * @return True if the comment display is single page, false otherwise.
      */
     public static boolean isSinglePage(Context context, String displayOption) {
-        return !TextUtils.equals(displayOption,
-                context.getString(R.string.pref_comment_display_value_multiple));
+        return DisplayPreferences.isSinglePage(context, displayOption);
     }
 
     /**
@@ -287,8 +277,7 @@ public class Preferences {
      * @return True if comments are auto-expanded, false otherwise.
      */
     public static boolean isAutoExpand(Context context, String displayOption) {
-        return TextUtils.equals(displayOption,
-                context.getString(R.string.pref_comment_display_value_single));
+        return DisplayPreferences.isAutoExpand(context, displayOption);
     }
 
     /**
@@ -298,8 +287,7 @@ public class Preferences {
      * @return The comment display option.
      */
     public static String getCommentDisplayOption(Context context) {
-        return get(context, R.string.pref_comment_display,
-                R.string.pref_comment_display_value_single);
+        return DisplayPreferences.getCommentDisplayOption(context);
     }
 
     /**
@@ -309,7 +297,7 @@ public class Preferences {
      * @param range   The popular range.
      */
     public static void setPopularRange(Context context, @AlgoliaPopularClient.Range @NonNull String range) {
-        set(context, R.string.pref_popular_range, range);
+        InteractionPreferences.setPopularRange(context, range);
     }
 
     /**
@@ -320,7 +308,7 @@ public class Preferences {
      */
     @NonNull
     public static String getPopularRange(Context context) {
-        return get(context, R.string.pref_popular_range, AlgoliaPopularClient.LAST_24H);
+        return InteractionPreferences.getPopularRange(context);
     }
 
     /**
@@ -330,12 +318,7 @@ public class Preferences {
      * @return The maximum number of lines for a comment.
      */
     public static int getCommentMaxLines(Context context) {
-        String maxLinesString = get(context, R.string.pref_max_lines, null);
-        int maxLines = maxLinesString == null ? -1 : Integer.parseInt(maxLinesString);
-        if (maxLines < 0) {
-            maxLines = Integer.MAX_VALUE;
-        }
-        return maxLines;
+        return DisplayPreferences.getCommentMaxLines(context);
     }
 
     /**
@@ -345,7 +328,7 @@ public class Preferences {
      * @return The line height for comments.
      */
     public static float getLineHeight(Context context) {
-        return getFloatFromString(context, R.string.pref_line_height, 1.0f);
+        return DisplayPreferences.getLineHeight(context);
     }
 
     /**
@@ -355,7 +338,7 @@ public class Preferences {
      * @return The line height for readability mode.
      */
     public static float getReadabilityLineHeight(Context context) {
-        return getFloatFromString(context, R.string.pref_readability_line_height, 1.0f);
+        return DisplayPreferences.getReadabilityLineHeight(context);
     }
 
     /**
@@ -365,7 +348,7 @@ public class Preferences {
      * @return True if lazy loading is enabled, false otherwise.
      */
     public static boolean shouldLazyLoad(Context context) {
-        return get(context, R.string.pref_lazy_load, true);
+        return DisplayPreferences.shouldLazyLoad(context);
     }
 
     /**
@@ -375,7 +358,7 @@ public class Preferences {
      * @return The username of the current user.
      */
     public static String getUsername(Context context) {
-        return get(context, R.string.pref_username, null);
+        return AccountPreferences.getUsername(context);
     }
 
     /**
@@ -385,7 +368,7 @@ public class Preferences {
      * @param username The username of the current user.
      */
     public static void setUsername(Context context, String username) {
-        set(context, R.string.pref_username, username);
+        AccountPreferences.setUsername(context, username);
     }
 
     /**
@@ -396,7 +379,7 @@ public class Preferences {
      */
     @NonNull
     public static String getLaunchScreen(Context context) {
-        return get(context, R.string.pref_launch_screen, R.string.pref_launch_screen_value_top);
+        return InteractionPreferences.getLaunchScreen(context);
     }
 
     /**
@@ -406,8 +389,7 @@ public class Preferences {
      * @return True if the launch screen is the last used screen, false otherwise.
      */
     public static boolean isLaunchScreenLast(Context context) {
-        return TextUtils.equals(context.getString(R.string.pref_launch_screen_value_last),
-                getLaunchScreen(context));
+        return InteractionPreferences.isLaunchScreenLast(context);
     }
 
     /**
@@ -417,7 +399,7 @@ public class Preferences {
      * @return True if ad blocking is enabled, false otherwise.
      */
     public static boolean adBlockEnabled(Context context) {
-        return get(context, R.string.pref_ad_block, true);
+        return DisplayPreferences.adBlockEnabled(context);
     }
 
     /**
@@ -428,10 +410,7 @@ public class Preferences {
      * @param draft    The draft content.
      */
     public static void saveDraft(Context context, String parentId, String draft) {
-        context.getSharedPreferences(context.getPackageName() + PREFERENCES_DRAFT, Context.MODE_PRIVATE)
-                .edit()
-                .putString(String.format(Locale.US, DRAFT_PREFIX, parentId), draft)
-                .apply();
+        AccountPreferences.saveDraft(context, parentId, draft);
     }
 
     /**
@@ -442,9 +421,7 @@ public class Preferences {
      * @return The draft content.
      */
     public static String getDraft(Context context, String parentId) {
-        return context
-                .getSharedPreferences(context.getPackageName() + PREFERENCES_DRAFT, Context.MODE_PRIVATE)
-                .getString(String.format(Locale.US, DRAFT_PREFIX, parentId), null);
+        return AccountPreferences.getDraft(context, parentId);
     }
 
     /**
@@ -454,10 +431,7 @@ public class Preferences {
      * @param parentId The ID of the parent item.
      */
     public static void deleteDraft(Context context, String parentId) {
-        context.getSharedPreferences(context.getPackageName() + PREFERENCES_DRAFT, Context.MODE_PRIVATE)
-                .edit()
-                .remove(String.format(Locale.US, DRAFT_PREFIX, parentId))
-                .apply();
+        AccountPreferences.deleteDraft(context, parentId);
     }
 
     /**
@@ -466,10 +440,7 @@ public class Preferences {
      * @param context The application context.
      */
     public static void clearDrafts(Context context) {
-        context.getSharedPreferences(context.getPackageName() + PREFERENCES_DRAFT, Context.MODE_PRIVATE)
-                .edit()
-                .clear()
-                .apply();
+        AccountPreferences.clearDrafts(context);
     }
 
     /**
@@ -490,7 +461,7 @@ public class Preferences {
             if (info != null && info.firstInstallTime == info.lastUpdateTime) {
                 setReleaseNotesSeen(context);
             } else {
-                sReleaseNotesSeen = getInt(context, R.string.pref_latest_release, 0) >= BuildConfig.LATEST_RELEASE;
+                sReleaseNotesSeen = PreferenceStore.getInt(context, R.string.pref_latest_release, 0) >= BuildConfig.LATEST_RELEASE;
             }
         }
         return sReleaseNotesSeen;
@@ -503,7 +474,7 @@ public class Preferences {
      */
     public static void setReleaseNotesSeen(Context context) {
         sReleaseNotesSeen = true;
-        setInt(context, R.string.pref_latest_release, BuildConfig.LATEST_RELEASE);
+        PreferenceStore.setInt(context, R.string.pref_latest_release, BuildConfig.LATEST_RELEASE);
     }
 
     /**
@@ -513,8 +484,7 @@ public class Preferences {
      * @return True if multi-window mode is enabled, false otherwise.
      */
     public static boolean multiWindowEnabled(Context context) {
-        return !TextUtils.equals(context.getString(R.string.pref_multi_window_value_none),
-                get(context, R.string.pref_multi_window, R.string.pref_multi_window_value_none));
+        return DisplayPreferences.multiWindowEnabled(context);
     }
 
     /**
@@ -524,9 +494,7 @@ public class Preferences {
      * @return The swipe preferences for the list.
      */
     public static SwipeAction[] getListSwipePreferences(Context context) {
-        String left = get(context, R.string.pref_list_swipe_left, R.string.swipe_save),
-                right = get(context, R.string.pref_list_swipe_right, R.string.swipe_vote);
-        return new SwipeAction[] { parseSwipeAction(left), parseSwipeAction(right) };
+        return DisplayPreferences.getListSwipePreferences(context);
     }
 
     /**
@@ -535,79 +503,32 @@ public class Preferences {
      * @param context The application context.
      */
     public static void reset(Context context) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .clear()
-                .apply();
+        PreferenceStore.clear(context);
     }
 
-    private static SwipeAction parseSwipeAction(String value) {
-        try {
-            return SwipeAction.valueOf(value);
-        } catch (IllegalArgumentException | NullPointerException e) {
-            return SwipeAction.None;
-        }
+    public static void registerPreferenceChangeListener(
+            Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        PreferenceStore.registerListener(context, listener);
+    }
+
+    public static void unregisterPreferenceChangeListener(
+            Context context, SharedPreferences.OnSharedPreferenceChangeListener listener) {
+        PreferenceStore.unregisterListener(context, listener);
     }
 
     @Synthetic
     static boolean get(Context context, @StringRes int key, boolean defaultValue) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean(context.getString(key), defaultValue);
-    }
-
-    private static int getInt(Context context, @StringRes int key, int defaultValue) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getInt(context.getString(key), defaultValue);
-    }
-
-    private static float getFloatFromString(Context context, @StringRes int key, float defaultValue) {
-        String floatValue = get(context, key, null);
-        try {
-            return Float.parseFloat(floatValue);
-        } catch (NumberFormatException | NullPointerException e) {
-            return defaultValue;
-        }
+        return PreferenceStore.getBoolean(context, key, defaultValue);
     }
 
     @Synthetic
     static String get(Context context, @StringRes int key, String defaultValue) {
-        return get(context, context.getString(key), defaultValue);
-    }
-
-    private static String get(Context context, @StringRes int key, @StringRes int defaultValue) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(context.getString(key), context.getString(defaultValue));
-    }
-
-    private static String get(Context context, String key, String defaultValue) {
-        return PreferenceManager.getDefaultSharedPreferences(context)
-                .getString(key, defaultValue);
-    }
-
-    private static void setInt(Context context, @StringRes int key, int value) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .putInt(context.getString(key), value)
-                .apply();
-    }
-
-    private static void set(Context context, @StringRes int key, String value) {
-        set(context, context.getString(key), value);
-    }
-
-    private static void set(Context context, String key, String value) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .putString(key, value)
-                .apply();
+        return PreferenceStore.getString(context, context.getString(key), defaultValue);
     }
 
     @Synthetic
     static void set(Context context, @StringRes int key, boolean value) {
-        PreferenceManager.getDefaultSharedPreferences(context)
-                .edit()
-                .putBoolean(context.getString(key), value)
-                .apply();
+        PreferenceStore.setBoolean(context, key, value);
     }
 
     public static class BoolToStringPref {
@@ -771,13 +692,11 @@ public class Preferences {
             ensureContextKeys(context);
             setSubscription(context, preferenceKeys);
             mObserver = observer;
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .registerOnSharedPreferenceChangeListener(mListener);
+            PreferenceStore.registerListener(context, mListener);
         }
 
         public void unsubscribe(Context context) {
-            PreferenceManager.getDefaultSharedPreferences(context)
-                    .unregisterOnSharedPreferenceChangeListener(mListener);
+            PreferenceStore.unregisterListener(context, mListener);
         }
 
         private void setSubscription(Context context, int[] preferenceKeys) {

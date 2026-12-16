@@ -17,10 +17,10 @@
 package in.rahulja.materialhn;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.SharedPreferences;
 import androidx.annotation.IntDef;
 import com.google.android.material.appbar.AppBarLayout;
-import androidx.preference.PreferenceManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import android.text.TextUtils;
@@ -47,6 +47,7 @@ public class KeyDelegate {
 
     private final SharedPreferences.OnSharedPreferenceChangeListener mPreferenceListener;
     private String mPreferenceKey;
+    private Context mContext;
     private boolean mEnabled;
     private Scrollable mScrollable;
     private AppBarLayout mAppBarLayout;
@@ -55,8 +56,8 @@ public class KeyDelegate {
 
     public KeyDelegate() {
         mPreferenceListener = (sharedPreferences, key) -> {
-            if (TextUtils.equals(key, mPreferenceKey)) {
-                mEnabled = sharedPreferences.getBoolean(key, false);
+            if (TextUtils.equals(key, mPreferenceKey) && mContext != null) {
+                mEnabled = Preferences.get(mContext, R.string.pref_volume, false);
             }
         };
     }
@@ -69,11 +70,10 @@ public class KeyDelegate {
      * @see #detach(Activity)
      */
     public void attach(Activity activity) {
+        mContext = activity;
         mPreferenceKey = activity.getString(R.string.pref_volume);
-        mEnabled = PreferenceManager.getDefaultSharedPreferences(activity)
-                .getBoolean(mPreferenceKey, false);
-        PreferenceManager.getDefaultSharedPreferences(activity)
-                .registerOnSharedPreferenceChangeListener(mPreferenceListener);
+        mEnabled = Preferences.get(activity, R.string.pref_volume, false);
+        Preferences.registerPreferenceChangeListener(activity, mPreferenceListener);
     }
 
     /**
@@ -84,8 +84,8 @@ public class KeyDelegate {
      * @see #attach(Activity)
      */
     public void detach(Activity activity) {
-        PreferenceManager.getDefaultSharedPreferences(activity)
-                .unregisterOnSharedPreferenceChangeListener(mPreferenceListener);
+        Preferences.unregisterPreferenceChangeListener(activity, mPreferenceListener);
+        mContext = null;
         mScrollable = null;
         mAppBarLayout = null;
     }

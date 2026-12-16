@@ -54,7 +54,8 @@ import javax.inject.Singleton
 class FavoriteManager @Inject constructor(
     private val cache: LocalCache,
     @param:Named(DataModule.IO_THREAD) private val ioScheduler: Scheduler,
-    private val savedStoriesDao: SavedStoriesDao) : LocalItemManager<Favorite> {
+    private val savedStoriesDao: SavedStoriesDao,
+    private val database: MaterialisticDatabase) : LocalItemManager<Favorite> {
 
   companion object {
     /**
@@ -193,7 +194,7 @@ class FavoriteManager @Inject constructor(
         .map { buildAdded().appendPath(story.id).build() }
         .subscribeOn(ioScheduler)
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe { MaterialisticDatabase.getInstance(context).setLiveValue(it) }
+        .subscribe { database.setLiveValue(it) }
     syncScheduler.scheduleSync(context, story.id)
   }
 
@@ -209,7 +210,7 @@ class FavoriteManager @Inject constructor(
         .map { deleteMultiple(it) }
         .subscribeOn(ioScheduler)
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe { MaterialisticDatabase.getInstance(context).setLiveValue(buildCleared().build()) }
+        .subscribe { database.setLiveValue(buildCleared().build()) }
   }
 
   /**
@@ -226,7 +227,7 @@ class FavoriteManager @Inject constructor(
         .map { buildRemoved().appendPath(it).build() }
         .subscribeOn(ioScheduler)
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe { MaterialisticDatabase.getInstance(context).setLiveValue(it) }
+        .subscribe { database.setLiveValue(it) }
   }
 
   /**
@@ -244,7 +245,7 @@ class FavoriteManager @Inject constructor(
         .flatMapIterable { it }
         .map { buildRemoved().appendPath(it).build() }
         .observeOn(AndroidSchedulers.mainThread())
-        .subscribe { MaterialisticDatabase.getInstance(context).setLiveValue(it) }
+        .subscribe { database.setLiveValue(it) }
   }
 
   /**

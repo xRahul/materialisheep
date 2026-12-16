@@ -27,6 +27,7 @@ import android.text.TextUtils;
 import in.rahulja.materialhn.data.FavoriteManager;
 import in.rahulja.materialhn.data.ItemManager;
 import in.rahulja.materialhn.data.MaterialisticDatabase;
+import javax.inject.Inject;
 import in.rahulja.materialhn.data.WebItem;
 
 /**
@@ -51,6 +52,7 @@ public class FavoriteActivity extends BaseListActivity {
         }
     };
     private String mFilter;
+    @Inject MaterialisticDatabase mDatabase;
 
     /**
      * Called when the activity is first created.
@@ -65,11 +67,12 @@ public class FavoriteActivity extends BaseListActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ((MaterialisticApplication) getApplication()).applicationComponent.inject(this);
         if (savedInstanceState != null) {
             mFilter = savedInstanceState.getString(STATE_FILTER);
             getSupportActionBar().setSubtitle(mFilter);
         }
-        MaterialisticDatabase.getInstance(this).getLiveData().observe(this, mObserver);
+        mDatabase.getLiveData().observe(this, mObserver);
     }
 
     /**

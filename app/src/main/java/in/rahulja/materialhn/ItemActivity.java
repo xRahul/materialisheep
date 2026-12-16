@@ -109,6 +109,7 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
     CustomTabsDelegate mCustomTabsDelegate;
     @Inject
     KeyDelegate mKeyDelegate;
+    @Inject MaterialisticDatabase mDatabase;
     private TabLayout mTabLayout;
     @Synthetic
     AppBarLayout mAppBar;
@@ -208,7 +209,7 @@ public class ItemActivity extends ThemedActivity implements ItemFragment.ItemCha
         AppUtils.toggleFab(mNavButton, false);
         AppUtils.toggleFab(mReplyButton, false);
         final Intent intent = getIntent();
-        MaterialisticDatabase.getInstance(this).getLiveData().observe(this, mObserver);
+        mDatabase.getLiveData().observe(this, mObserver);
         mPreferenceObservable.subscribe(this, this::onPreferenceChanged,
                 R.string.pref_navigation);
         getOnBackPressedDispatcher().addCallback(this, mBackPressedCallback);

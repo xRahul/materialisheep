@@ -15,13 +15,15 @@ class FavoriteManagerLazyTest {
     lateinit var localCache: LocalCache
     @Mock
     lateinit var savedStoriesDao: SavedStoriesDao
+    @Mock
+    lateinit var database: MaterialisticDatabase
 
     private lateinit var favoriteManager: FavoriteManager
 
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        favoriteManager = FavoriteManager(localCache, Schedulers.trampoline(), savedStoriesDao)
+        favoriteManager = FavoriteManager(localCache, Schedulers.trampoline(), savedStoriesDao, database)
     }
 
     @Test

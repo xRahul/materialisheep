@@ -30,7 +30,6 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.appcompat.app.ActionBarDrawerToggle;
-import androidx.preference.PreferenceManager;
 import android.text.TextUtils;
 import android.view.MenuItem;
 import android.view.View;
@@ -142,8 +141,7 @@ public abstract class DrawerActivity extends ThemedActivity {
             }
         };
         mDrawerLayout.addDrawerListener(mDrawerToggle);
-        PreferenceManager.getDefaultSharedPreferences(this)
-                .registerOnSharedPreferenceChangeListener(mLoginListener);
+        Preferences.registerPreferenceChangeListener(this, mLoginListener);
         setUpDrawer();
         setUsername();
         getOnBackPressedDispatcher().addCallback(this, mDrawerBackPressedCallback);
@@ -203,8 +201,7 @@ public abstract class DrawerActivity extends ThemedActivity {
     protected void onDestroy() {
         super.onDestroy();
         mDrawerLayout.removeDrawerListener(mDrawerToggle);
-        PreferenceManager.getDefaultSharedPreferences(this)
-                .unregisterOnSharedPreferenceChangeListener(mLoginListener);
+        Preferences.unregisterPreferenceChangeListener(this, mLoginListener);
     }
 
     /**
