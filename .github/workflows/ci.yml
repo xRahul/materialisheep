@@ -82,6 +82,9 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug --console=plain
 
+      - name: Policy coverage gate (50% lines)
+        run: ./gradlew koverVerifyDebug --console=plain
+
       - name: Coverage and static-analysis reports (report-only)
         continue-on-error: true
         run: ./gradlew koverXmlReportDebug detekt --console=plain

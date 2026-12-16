@@ -154,6 +154,21 @@ ksp {
 }
 
 // Report-only evaluation tooling (see refactoring plan Phase A3); no CI gate.
+kover {
+    reports {
+        verify {
+            rule("policy-line-coverage") {
+                filters {
+                    includes {
+                        classes("*Policy", "*AdBlocker*", "*UrlSanitizer*", "*GestureIntent*", "*SettleTracker*")
+                    }
+                }
+                minBound(50)
+            }
+        }
+    }
+}
+
 detekt {
     buildUponDefaultConfig = true
     ignoreFailures = true
